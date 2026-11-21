@@ -88,6 +88,7 @@ nav:
       - Testing: development/testing.md
       - Project Structure: development/structure.md
       - Report Replay Plan: development/report-replay-plan.md
+      - Future Ideas: development/future-ideas.md
   - API Reference: api-reference.md
 
 plugins:

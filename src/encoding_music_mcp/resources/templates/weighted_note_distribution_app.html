@@ -204,6 +204,8 @@
                 score_count,
                 pitch_class_order,
                 group_by_staff,
+                group_by,
+                include_rests,
                 categories,
                 radial_max,
                 traces,
@@ -221,11 +223,15 @@
                 const line = composer ? `${composer} | ${filename}` : filename;
                 metaEl.innerHTML = `<div class="meta-line">${line}</div>`;
             }
-            const traceSummary = group_by_staff
-                ? "one polygon per staff"
-                : (score_count > 1 ? "one overlaid polygon per score" : "one polygon for the score");
+            const grouping = group_by || (group_by_staff ? "staff" : "title");
+            const traceSummary = {
+                staff: "one polygon per staff",
+                composer: "one polygon per composer",
+                final: "one polygon per final",
+            }[grouping] || (score_count > 1 ? "one overlaid polygon per score" : "one polygon for the score");
+            const timeBasis = include_rests ? "share of total time, rests included" : "share of sounding time";
             summaryEl.textContent =
-                `Scaled by note duration, ordered by ${pitch_class_order}, ${traceSummary}.`;
+                `Scaled by note duration (${timeBasis}), ordered by ${pitch_class_order}, ${traceSummary}.`;
 
             const width = 680;
             const height = 620;

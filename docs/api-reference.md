@@ -22,7 +22,7 @@ Complete reference for all encoding-music-mcp tools.
 | `show_notation` | `filename: str \| None = None, start_measure: int = None, end_measure: int = None, page: int = 1` | SVG notation | [Docs](tools/notation.md) |
 | `show_notation_highlight` | `filename: str, highlight_note_ids: list[str], start_measure: int = None, end_measure: int = None, page: int = 1` | Highlighted SVG notation | [Docs](tools/notation.md#show_notation_highlight) |
 | `plot_voice_ranges` | `filename: str` | Voice range plot payload | [Docs](tools/visualisation/voice-ranges.md) |
-| `plot_weighted_note_distribution` | `filename: str | None = None, filenames: list[str] | None = None, pitch_class_order: str = "fifths", group_by_staff: bool = False, limit_to_active: bool = True` | Radar plot payload | [Docs](tools/visualisation/weighted-note-distribution.md) |
+| `plot_weighted_note_distribution` | `filename: str | None = None, filenames: list[str] | None = None, pitch_class_order: str | list[str] = "fifths", group_by: str = "title", group_by_staff: bool = False, include_rests: bool = False, limit_to_active: bool = True` | Radar plot payload | [Docs](tools/visualisation/weighted-note-distribution.md) |
 | `plot_melodic_ngram_heatmap` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, kind: str = "d", entries: bool = False, top_n: int = 2, combine_unisons: bool \| None = None, compound: bool = False` | Melodic n-gram heatmap payload | [Docs](tools/visualisation/melodic-ngram-heatmap.md) |
 | `plot_sonority_ngram_progress` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, compound: bool = True, sort: bool = False, minimum_beat_strength: float = 0.0` | Sonority n-gram progress payload | [Docs](tools/visualisation/sonority-ngram-progress.md) |
 | `play_excerpt` | `filename: str | None = None, start_q: float = 0.0, end_q: float = None, bpm: int = 60` | Audio player payload | [Docs](tools/play-excerpt.md) |
@@ -428,15 +428,17 @@ Plot the lowest and highest pitch reached by each staff in a single score.
 
 [Full Documentation ->](tools/visualisation/voice-ranges.md)
 
-### plot_weighted_note_distribution(filename=None, filenames=None, pitch_class_order="fifths", group_by_staff=False, limit_to_active=True)
+### plot_weighted_note_distribution(filename=None, filenames=None, pitch_class_order="fifths", group_by="title", group_by_staff=False, include_rests=False, limit_to_active=True)
 
-Plot a duration-weighted pitch-class radar chart for one or more scores.
+Plot a duration-weighted pitch-class radar chart for one or more scores. Weights come from CRIM Intervals' `ImportedPiece.note_weights`; orders come from `crim_intervals.sorting_lists.note_pitch_class_orders`.
 
 **Parameters**:
 - `filename` (str | None): One MEI filename
 - `filenames` (list[str] | None): Multiple MEI filenames to overlay on one figure
-- `pitch_class_order` (str, optional): `"fifths"` or `"chromatic"` (default: `"fifths"`)
-- `group_by_staff` (bool, optional): Plot one polygon per staff (default: `False`)
+- `pitch_class_order` (str | list[str], optional): `"fifths"`, `"chromatic"`, `"diatonic"`, or a custom list in music21 spelling (default: `"fifths"`)
+- `group_by` (str, optional): `"title"`, `"composer"`, `"final"` or `"staff"` (default: `"title"`)
+- `group_by_staff` (bool, optional): Older shortcut for `group_by="staff"` (default: `False`)
+- `include_rests` (bool, optional): Add a `"Rest"` spoke and scale over total time (default: `False`)
 - `limit_to_active` (bool, optional): Hide pitch classes with zero weight (default: `True`)
 
 **Returns**:
@@ -449,7 +451,9 @@ Plot a duration-weighted pitch-class radar chart for one or more scores.
     "title": str,
     "composer": str | None,
     "pitch_class_order": str,
+    "group_by": str,
     "group_by_staff": bool,
+    "include_rests": bool,
     "limit_to_active": bool,
     "categories": list[str],
     "radial_max": float,
@@ -458,9 +462,10 @@ Plot a duration-weighted pitch-class radar chart for one or more scores.
             "label": str,
             "color": str,
             "values": list[float],
-            "raw_weights_ppq": list[float],
-            "total_weight_ppq": float,
+            "raw_weights_quarter_length": list[float],
+            "total_weight_quarter_length": float,
             "note_count": int,
+            "filenames": list[str],
         }
     ],
 }
