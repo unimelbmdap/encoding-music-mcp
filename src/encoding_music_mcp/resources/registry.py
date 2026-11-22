@@ -64,6 +64,23 @@ def bar_chart_viewer() -> str:
 
 
 @mcp.resource(
+    "ui://charts/progress.html",
+    name="Progress Chart Viewer",
+    description="Dots on a 0-1 progress axis against ordered categories, one panel per piece",
+    app=AppConfig(
+        csp=ResourceCSP(
+            resource_domains=[
+                "https://unpkg.com",
+            ],
+        ),
+    ),
+)
+def progress_chart_viewer() -> str:
+    """Return the HTML template for the generic progress chart app."""
+    return (_chart_templates_dir / "progress.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
     "ui://notation/view.html",
     name="Notation Viewer",
     description="Interactive sheet music viewer powered by Verovio",

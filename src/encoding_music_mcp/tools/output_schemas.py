@@ -190,6 +190,32 @@ CADENCE_BAR_CHART_OUTPUT_SCHEMA: dict[str, Any] = {
     "required": list(_CADENCE_BAR_PROPERTIES),
 }
 
+_CADENCE_PROGRESS_PROPERTIES: dict[str, Any] = {
+    "chart": {"type": "string"},
+    "title": {"type": "string"},
+    "settings": _STRING_ARRAY,
+    "notes": _STRING_ARRAY,
+    "filename": {"type": "string"},
+    "filenames": _STRING_ARRAY,
+    "score_count": {"type": "integer"},
+    "scores": _OBJECT_ARRAY,
+    "tone_ordering": {"type": "string"},
+    "x_label": {"type": "string"},
+    "y_label": {"type": "string"},
+    "categories": _STRING_ARRAY,
+    "group_label": {"type": "string"},
+    "groups": _OBJECT_ARRAY,
+    "marker_size": {"type": "string"},
+    "panels": _OBJECT_ARRAY,
+}
+
+CADENCE_PROGRESS_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _CADENCE_PROGRESS_PROPERTIES,
+    "required": list(_CADENCE_PROGRESS_PROPERTIES),
+}
+
 MELODIC_NGRAM_HEATMAP_OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,

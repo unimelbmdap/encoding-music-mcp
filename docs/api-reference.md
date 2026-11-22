@@ -27,6 +27,7 @@ Complete reference for all encoding-music-mcp tools.
 | `plot_sonority_ngram_progress` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, compound: bool = True, sort: bool = False, minimum_beat_strength: float = 0.0` | Sonority n-gram progress payload | [Docs](tools/visualisation/sonority-ngram-progress.md) |
 | `plot_cadence_radar` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "diatonic", group_by: str = "title", limit_to_active: bool = True` | Radar chart payload | [Docs](tools/visualisation/cadence-radar.md) |
 | `plot_cadence_bar_chart` | `filename: str | None = None, filenames: list[str] | None = None, by: str = "type", percent: bool = True, group_by: str = "title", tone_ordering: str | list[str] = "diatonic"` | Bar chart payload | [Docs](tools/visualisation/cadence-bar-chart.md) |
+| `plot_cadence_progress` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "flats_to_sharps"` | Progress chart payload | [Docs](tools/visualisation/cadence-progress.md) |
 | `play_excerpt` | `filename: str | None = None, start_q: float = 0.0, end_q: float = None, bpm: int = 60` | Audio player payload | [Docs](tools/play-excerpt.md) |
 | `load_audio_resource` | `resource_uri: str` | Base64 audio payload | [Docs](tools/play-excerpt.md#load_audio_resource) |
 | `get_conversation_report` | `session_id: str` | Attached JSONL conversation report | [Docs](tools/conversation-report.md) |
@@ -650,6 +651,58 @@ Plot a grouped bar chart of cadence types or cadence tones, for one or more scor
     Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
 
 [Full Documentation ->](tools/visualisation/cadence-bar-chart.md)
+
+### plot_cadence_progress(filename=None, filenames=None, tone_ordering="flats_to_sharps")
+
+Plot where each cadence falls in one or more scores: progress on the x axis, tone on the y axis, coloured by cadence type, one row per piece. Built on CRIM's `ImportedPiece.cadences()` and modelled on `visualizations.cadence_progress`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames, one row per piece
+- `tone_ordering` (str | list[str], optional): `"flats_to_sharps"` (`sorting_lists.cadence_progress_tone_order`), `"diatonic"`, `"fifths"`, `"thirds"`, `"chromatic"` (from `sorting_lists.cadence_tone_orders`) or a custom list, bottom to top (default: `"flats_to_sharps"`)
+
+**Returns**:
+```python
+{
+    "chart": "progress",
+    "title": str,
+    "settings": list[str],
+    "notes": list[str],
+    "filename": str,
+    "filenames": list[str],
+    "score_count": int,
+    "scores": list[dict[str, Any]],
+    "tone_ordering": str,
+    "x_label": str,
+    "y_label": str,
+    "categories": list[str],
+    "group_label": "Cadence Type",
+    "groups": [{"label": str, "color": str, "count": int}],
+    "marker_size": "large" | "medium",
+    "panels": [
+        {
+            "id": str,
+            "label": str | None,
+            "filename": str,
+            "points": [
+                {
+                    "x": float,
+                    "y": str,
+                    "group": str,
+                    "measure": float | None,
+                    "beat": float | None,
+                    "tooltip": str,
+                }
+            ],
+        }
+    ],
+}
+```
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/cadence-progress.md)
 
 ## Playback Tools
 

@@ -57,7 +57,9 @@ Each tool is built, tested and documented before the next one starts.
   - Cadences with a type but no tone (evaded or abandoned without a goal) count for `by="type"`, and are left out of `by="tone"` with a note saying how many. In the Morley canzonets, evaded cadences do have tones.
   - A single piece shown by type colours each bar by cadence type. Otherwise there is one colour per group.
 
-### 3. `plot_cadence_progress` (progress viewer)
+### 3. `plot_cadence_progress` (progress viewer): done
+
+[Docs](../tools/visualisation/cadence-progress.md). This step also built `ui://charts/progress.html`, which already accepts an optional dot `size` and per-panel `categories` for tools 7 and 8.
 
 - **Data:** `piece.cadences()`
 - **CRIM model:** `viz.cadence_progress`
@@ -66,6 +68,7 @@ Each tool is built, tested and documented before the next one starts.
   - y axis: tone, ordered from flats at the bottom upward using `cadence_progress_tone_order`
   - colour: cadence type, from `cadence_type_colors`
   - one row per piece for several files
+- **Option added beyond CRIM:** `tone_ordering`, with `"flats_to_sharps"` (CRIM's default) or any of `cadence_tone_orders`, or a custom list
 - **Hover:** measure, beat, type and tone
 - **Possible later variant:** CRIM's tone × type bubble chart (the "Something you might try" chart), as `plot_cadence_tone_type`
 
