@@ -98,7 +98,9 @@ Each tool is built, tested and documented before the next one starts.
   - several files combined into one corpus chart
 - **Possible option:** weight by duration instead of counting attacks, using `durations()`, to match `note_weights`
 
-### 6. `plot_interval_distribution` (bar viewer)
+### 6. `plot_interval_distribution` (bar viewer): done
+
+[Docs](../tools/visualisation/interval-distribution.md). Built before tool 5, at the user's request. This step added the bar viewer's `stacked` and `facet` layouts. Added beyond the tutorials: `group_by` (`"voice"`, `"title"`, `"composer"`, `"none"`), a `grouped` layout, `percent`, and `interval_order` for choosing a subset.
 
 - **Data:** `piece.melodic(kind=…, compound=…, directed=…)` or `piece.harmonic(…)`
 - **CRIM model:** the bar charts in tutorials 06 and 07

@@ -245,6 +245,25 @@ VOICE_RANGE_CHART_OUTPUT_SCHEMA: dict[str, Any] = {
     "required": list(_VOICE_RANGE_CHART_PROPERTIES),
 }
 
+_INTERVAL_DISTRIBUTION_PROPERTIES: dict[str, Any] = {
+    key: value
+    for key, value in _CADENCE_BAR_PROPERTIES.items()
+    if key not in {"by", "tone_ordering"}
+} | {
+    "interval_type": {"type": "string"},
+    "kind": {"type": "string"},
+    "compound": {"type": "boolean"},
+    "directed": {"type": "boolean"},
+    "include_rests": {"type": "boolean"},
+}
+
+INTERVAL_DISTRIBUTION_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _INTERVAL_DISTRIBUTION_PROPERTIES,
+    "required": list(_INTERVAL_DISTRIBUTION_PROPERTIES),
+}
+
 MELODIC_NGRAM_HEATMAP_OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,

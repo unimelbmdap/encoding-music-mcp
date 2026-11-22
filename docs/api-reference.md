@@ -29,6 +29,7 @@ Complete reference for all encoding-music-mcp tools.
 | `plot_cadence_bar_chart` | `filename: str | None = None, filenames: list[str] | None = None, by: str = "type", percent: bool = True, group_by: str = "title", tone_ordering: str | list[str] = "diatonic"` | Bar chart payload | [Docs](tools/visualisation/cadence-bar-chart.md) |
 | `plot_cadence_progress` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "flats_to_sharps"` | Progress chart payload | [Docs](tools/visualisation/cadence-progress.md) |
 | `plot_voice_range_chart` | `filename: str | None = None, filenames: list[str] | None = None, top_n: int | None = 7, final: str | None = None, voices: list[str] | None = None, piece_order: str | list[str] = "mass", sort_voice: str = "2"` | Range chart payload | [Docs](tools/visualisation/voice-range-chart.md) |
+| `plot_interval_distribution` | `filename: str | None = None, filenames: list[str] | None = None, interval_type: str = "melodic", kind: str = "q", compound: bool = True, directed: bool = True, include_rests: bool = False, group_by: str = "voice", layout: str = "stacked", percent: bool = False, interval_order: list[str] | None = None` | Bar chart payload | [Docs](tools/visualisation/interval-distribution.md) |
 | `play_excerpt` | `filename: str | None = None, start_q: float = 0.0, end_q: float = None, bpm: int = 60` | Audio player payload | [Docs](tools/play-excerpt.md) |
 | `load_audio_resource` | `resource_uri: str` | Base64 audio payload | [Docs](tools/play-excerpt.md#load_audio_resource) |
 | `get_conversation_report` | `session_id: str` | Attached JSONL conversation report | [Docs](tools/conversation-report.md) |
@@ -765,6 +766,30 @@ Plot weighted (modal) voice ranges as horizontal bars, one row per piece and voi
     Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
 
 [Full Documentation ->](tools/visualisation/voice-range-chart.md)
+
+### plot_interval_distribution(filename=None, filenames=None, interval_type="melodic", kind="q", compound=True, directed=True, include_rests=False, group_by="voice", layout="stacked", percent=False, interval_order=None)
+
+Plot a bar chart of melodic or harmonic intervals, following CRIM tutorials 06 and 07. Built on CRIM's `ImportedPiece.melodic()` / `harmonic()`, with intervals ordered by `sorting_lists.sort_interval_values`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames, combined into one chart
+- `interval_type` (str, optional): `"melodic"` or `"harmonic"` (default: `"melodic"`)
+- `kind` (str, optional): `"q"`, `"d"`, `"c"` or `"z"` (default: `"q"`)
+- `compound` (bool, optional): Keep compound intervals (default: `True`)
+- `directed` (bool, optional): Keep direction (default: `True`)
+- `include_rests` (bool, optional): Count rests (default: `False`)
+- `group_by` (str, optional): `"voice"`, `"title"`, `"composer"` or `"none"` (default: `"voice"`)
+- `layout` (str, optional): `"stacked"`, `"grouped"` or `"facet"` (default: `"stacked"`)
+- `percent` (bool, optional): Percentages instead of counts (default: `False`)
+- `interval_order` (list[str] | None, optional): Show only these intervals, in this order
+
+**Returns**: the bar viewer payload (as for `plot_cadence_bar_chart`, without `by` and `tone_ordering`), plus `interval_type`, `kind`, `compound`, `directed` and `include_rests`.
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/interval-distribution.md)
 
 ## Playback Tools
 

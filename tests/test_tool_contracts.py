@@ -27,6 +27,7 @@ def test_tool_schemas_survive_mcp_protocol_listing():
         "plot_cadence_bar_chart",
         "plot_cadence_progress",
         "plot_voice_range_chart",
+        "plot_interval_distribution",
         "play_excerpt",
         "load_audio_resource",
     }
@@ -104,6 +105,11 @@ def test_tool_schemas_survive_mcp_protocol_listing():
             "plot_voice_range_chart",
             {"filename": "Morley_1595_12_Flora_wilt_thou.mei", "top_n": None},
             "pieces",
+        ),
+        (
+            "plot_interval_distribution",
+            {"filename": "Bach_BWV_0772.mei", "interval_type": "harmonic"},
+            "series",
         ),
     ],
 )

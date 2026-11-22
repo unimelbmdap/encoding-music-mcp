@@ -56,6 +56,7 @@ encoding-music-mcp provides a suite of tools for analyzing MEI files. Tools work
 | [`plot_cadence_bar_chart`](visualisation/cadence-bar-chart.md) | Display cadence types or tones as grouped bars, for one or more scores | [Documentation](visualisation/cadence-bar-chart.md) |
 | [`plot_cadence_progress`](visualisation/cadence-progress.md) | Display where each cadence falls in a piece, by tone and type | [Documentation](visualisation/cadence-progress.md) |
 | [`plot_voice_range_chart`](visualisation/voice-range-chart.md) | Display weighted (modal) voice ranges with reference lines for the final | [Documentation](visualisation/voice-range-chart.md) |
+| [`plot_interval_distribution`](visualisation/interval-distribution.md) | Display melodic or harmonic intervals as stacked, grouped or faceted bars | [Documentation](visualisation/interval-distribution.md) |
 
 ### Playback Tools
 
@@ -116,6 +117,7 @@ Tools for viewing derived visual summaries:
 - **[plot_cadence_bar_chart](visualisation/cadence-bar-chart.md)**: Plot cadence types or tones as grouped bars
 - **[plot_cadence_progress](visualisation/cadence-progress.md)**: Plot each cadence's position in the piece, by tone and type
 - **[plot_voice_range_chart](visualisation/voice-range-chart.md)**: Plot weighted (modal) voice ranges across pieces
+- **[plot_interval_distribution](visualisation/interval-distribution.md)**: Plot melodic or harmonic interval counts by voice, piece or composer
 
 ### Playback
 

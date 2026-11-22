@@ -9,7 +9,8 @@
         Generic bar viewer for CRIM chart tools (ui://charts/bar.html).
         Payload: title, settings[], notes[], categories[], x_label, y_label,
         value_format ("percent" | "count"), value_max, count_label,
-        series_label, layout ("grouped"), color_by ("series" | "category"),
+        series_label, layout ("grouped" | "stacked" | "facet"),
+        color_by ("series" | "category"),
         category_colors{category: colour},
         series[{label, color, values[], counts[], total}].
         Percent values are fractions (0.25 = 25%).
@@ -151,81 +152,153 @@
             return series.color;
         }
 
+        function tooltipText(data, series, category, value, count) {
+            const format = data.value_format;
+            const countText = count !== undefined && format === "percent"
+                ? ` (${count}${data.count_label ? ` ${data.count_label}` : ""})` : "";
+            return `${series.label}\n${category}: ${formatValue(value, format)}${countText}`;
+        }
+
+        // Draw one bar plot inside a box. mode: "grouped" | "stacked".
+        function drawPlot(chart, data, box, seriesList, mode, yMax, ticks, showYTicks) {
+            const { categories, value_format: format } = data;
+            const { x: left, y: top, w: plotW, h: plotH } = box;
+            const y = (v) => top + plotH - (v / yMax) * plotH;
+
+            ticks.forEach((t) => {
+                chart.appendChild(svgNode("line", { x1: left, x2: left + plotW, y1: y(t), y2: y(t), stroke: "var(--grid)" }));
+                if (showYTicks) {
+                    chart.appendChild(svgNode("text", {
+                        x: left - 8, y: y(t), "text-anchor": "end", "dominant-baseline": "middle",
+                        "font-size": 12, fill: "var(--muted)",
+                    }, formatValue(t, format)));
+                }
+            });
+            chart.appendChild(svgNode("line", { x1: left, x2: left + plotW, y1: y(0), y2: y(0), stroke: "var(--axis)" }));
+
+            const band = plotW / Math.max(categories.length, 1);
+            const slots = mode === "stacked" ? 1 : Math.max(seriesList.length, 1);
+            const groupW = Math.min(band * 0.8, slots * 90);
+            const barW = groupW / slots;
+
+            categories.forEach((category, ci) => {
+                const x0 = left + band * ci + (band - groupW) / 2;
+                let stackTop = 0;
+                seriesList.forEach((series, si) => {
+                    const value = series.values[ci] || 0;
+                    const count = series.counts ? series.counts[ci] : undefined;
+                    const base = mode === "stacked" ? stackTop : 0;
+                    const x = mode === "stacked" ? x0 : x0 + barW * si;
+                    if (value > 0) {
+                        const rect = svgNode("rect", {
+                            x: x + 1, y: y(base + value), width: Math.max(barW - 2, 1),
+                            height: Math.max(y(base) - y(base + value), 0),
+                            rx: mode === "stacked" ? 0 : 2, fill: categoryColour(data, series, category),
+                        });
+                        rect.appendChild(svgNode("title", {}, tooltipText(data, series, category, value, count)));
+                        chart.appendChild(rect);
+                    }
+                    if (mode !== "stacked" && value > 0 && barW >= 20) {
+                        chart.appendChild(svgNode("text", {
+                            x: x + barW / 2, y: y(value) - 5, "text-anchor": "middle",
+                            "font-size": barW >= 34 ? 12 : 10, fill: "var(--muted)",
+                        }, formatValue(value, format)));
+                    }
+                    stackTop = base + value;
+                });
+                if (mode === "stacked" && stackTop > 0 && barW >= 20) {
+                    chart.appendChild(svgNode("text", {
+                        x: x0 + barW / 2, y: y(stackTop) - 5, "text-anchor": "middle",
+                        "font-size": barW >= 34 ? 12 : 10, fill: "var(--muted)",
+                    }, formatValue(stackTop, format)));
+                }
+            });
+            return band;
+        }
+
+        function drawCategoryLabels(chart, data, box, band, rotate, fontSize) {
+            const baseY = box.y + box.h + 16;
+            data.categories.forEach((category, ci) => {
+                const cx = box.x + band * ci + band / 2;
+                chart.appendChild(svgNode("text", rotate
+                    ? { x: cx, y: baseY, "text-anchor": "end", transform: `rotate(-35 ${cx} ${baseY})`, "font-size": fontSize - 1, fill: "currentColor" }
+                    : { x: cx, y: baseY + 4, "text-anchor": "middle", "font-size": fontSize, "font-weight": 600, fill: "currentColor" },
+                    category));
+            });
+        }
+
         function drawChart(data) {
             const chart = $("chart");
             chart.replaceChildren();
             chart.setAttribute("aria-label", data.title || "Bar chart");
             const { categories, value_format: format } = data;
             const visible = data.series.filter((s) => !hiddenSeries.has(s.label));
+            const layout = data.layout || "grouped";
+            const facets = layout === "facet" && visible.length > 1 ? visible.map((s) => [s]) : [visible];
+            const mode = layout === "stacked" ? "stacked" : "grouped";
 
-            const longest = Math.max(0, ...categories.map((c) => String(c).length));
-            const rotate = longest > 6 || categories.length > 12;
-            const width = Math.max(720, categories.length * Math.max(56, visible.length * 22));
-            const left = 70, right = 20, top = 24;
-            // Labels tilted 35° rise about 0.6 × their length (≈7px per character).
-            const bottom = (rotate ? Math.min(longest, 34) * 4.2 + 26 : 34) + 30;
-            const plotH = 340;
-            const height = top + plotH + bottom;
-            chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
-            const plotW = width - left - right;
-
-            const maxVisible = Math.max(0, ...visible.flatMap((s) => s.values));
+            // One y scale for every panel, as in Plotly facets.
+            const maxVisible = mode === "stacked"
+                ? Math.max(0, ...categories.map((_, i) => visible.reduce((sum, s) => sum + (s.values[i] || 0), 0)))
+                : Math.max(0, ...visible.flatMap((s) => s.values));
             const ticks = yTicks(maxVisible || data.value_max || 0, format);
             const yMax = ticks[ticks.length - 1] || 1;
-            const y = (v) => top + plotH - (v / yMax) * plotH;
 
-            ticks.forEach((t) => {
-                chart.appendChild(svgNode("line", { x1: left, x2: left + plotW, y1: y(t), y2: y(t), stroke: "var(--grid)" }));
+            const longest = Math.max(0, ...categories.map((c) => String(c).length));
+            const left = 70, right = 20;
+            // Labels tilted 35° rise about 0.6 × their length (≈7px per character).
+            const labelSpace = (rotate) => (rotate ? Math.min(longest, 34) * 4.2 + 26 : 34);
+
+            if (facets.length === 1) {
+                const slots = mode === "stacked" ? 1 : Math.max(visible.length, 1);
+                // Capped so text never shrinks: with many categories the bars narrow instead.
+                const width = Math.min(1000, Math.max(720, categories.length * Math.max(mode === "stacked" ? 36 : 56, slots * 22) + left + right));
+                const plotW = width - left - right;
+                const band = plotW / Math.max(categories.length, 1);
+                const rotate = longest > 6 || band < longest * 8 + 8;
+                const box = { x: left, y: 24, w: plotW, h: 340 };
+                drawPlot(chart, data, box, visible, mode, yMax, ticks, true);
+                drawCategoryLabels(chart, data, box, band, rotate, 14);
+                const height = box.y + box.h + labelSpace(rotate) + 30;
                 chart.appendChild(svgNode("text", {
-                    x: left - 8, y: y(t), "text-anchor": "end", "dominant-baseline": "middle",
-                    "font-size": 12, fill: "var(--muted)",
-                }, formatValue(t, format)));
+                    x: left + plotW / 2, y: height - 8, "text-anchor": "middle", "font-size": 13, fill: "var(--muted)",
+                }, data.x_label || ""));
+                const yLabelX = 16, yLabelY = box.y + box.h / 2;
+                chart.appendChild(svgNode("text", {
+                    x: yLabelX, y: yLabelY, "text-anchor": "middle", transform: `rotate(-90 ${yLabelX} ${yLabelY})`,
+                    "font-size": 13, fill: "var(--muted)",
+                }, data.y_label || ""));
+                chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+                return;
+            }
+
+            // Facets: a grid of small charts, one per group, sharing the y scale.
+            const cols = categories.length > 24 ? 1 : categories.length > 12 ? Math.min(2, facets.length) : Math.min(3, facets.length);
+            const width = 960, gapX = 28, panelH = 200, titleH = 24;
+            const panelW = (width - left - right - gapX * (cols - 1)) / cols;
+            const band = panelW / Math.max(categories.length, 1);
+            const rotate = longest > 6 || band < longest * 7 + 6;
+            const rowH = titleH + panelH + labelSpace(rotate) + 12;
+            const rows = Math.ceil(facets.length / cols);
+            facets.forEach((seriesList, i) => {
+                const col = i % cols, row = Math.floor(i / cols);
+                const box = { x: left + col * (panelW + gapX), y: row * rowH + titleH + 8, w: panelW, h: panelH };
+                chart.appendChild(svgNode("text", {
+                    x: box.x, y: box.y - 8, "font-size": 13, "font-weight": 700, fill: seriesList[0].color,
+                }, seriesList[0].label));
+                drawPlot(chart, data, box, seriesList, "grouped", yMax, ticks, col === 0);
+                drawCategoryLabels(chart, data, box, band, rotate, categories.length > 16 ? 11 : 13);
             });
-            chart.appendChild(svgNode("line", { x1: left, x2: left + plotW, y1: y(0), y2: y(0), stroke: "var(--axis)" }));
-
-            const band = plotW / Math.max(categories.length, 1);
-            const groupW = Math.min(band * 0.8, Math.max(visible.length, 1) * 90);
-            const barW = visible.length ? groupW / visible.length : 0;
-
-            categories.forEach((category, ci) => {
-                const x0 = left + band * ci + (band - groupW) / 2;
-                const cx = left + band * ci + band / 2;
-                visible.forEach((series, si) => {
-                    const index = data.categories.indexOf(category);
-                    const value = series.values[index] || 0;
-                    const count = series.counts ? series.counts[index] : undefined;
-                    const x = x0 + barW * si;
-                    const h = y(0) - y(value);
-                    const rect = svgNode("rect", {
-                        x: x + 1, y: y(value), width: Math.max(barW - 2, 1), height: Math.max(h, 0),
-                        rx: 2, fill: categoryColour(data, series, category),
-                    });
-                    const countText = count !== undefined ? ` (${count} ${data.count_label || ""})`.replace(/ \)$/, ")") : "";
-                    rect.appendChild(svgNode("title", {}, `${series.label}\n${category}: ${formatValue(value, format)}${format === "percent" ? countText : ""}`));
-                    chart.appendChild(rect);
-                    if (value > 0 && barW >= 20) {
-                        chart.appendChild(svgNode("text", {
-                            x: x + barW / 2, y: y(value) - 5, "text-anchor": "middle",
-                            "font-size": barW >= 34 ? 12 : 10, fill: "var(--muted)",
-                        }, formatValue(value, format)));
-                    }
-                });
-                const labelY = y(0) + 16;
-                const label = svgNode("text", rotate
-                    ? { x: cx, y: labelY, "text-anchor": "end", transform: `rotate(-35 ${cx} ${labelY})`, "font-size": 13, fill: "currentColor" }
-                    : { x: cx, y: labelY + 4, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: "currentColor" },
-                    category);
-                chart.appendChild(label);
-            });
-
+            const height = rows * rowH + 30;
             chart.appendChild(svgNode("text", {
-                x: left + plotW / 2, y: height - 8, "text-anchor": "middle", "font-size": 13, fill: "var(--muted)",
+                x: left + (width - left - right) / 2, y: height - 8, "text-anchor": "middle", "font-size": 13, fill: "var(--muted)",
             }, data.x_label || ""));
-            const yLabelX = 16, yLabelY = top + plotH / 2;
+            const yLabelX = 16, yLabelY = (rows * rowH) / 2;
             chart.appendChild(svgNode("text", {
                 x: yLabelX, y: yLabelY, "text-anchor": "middle", transform: `rotate(-90 ${yLabelX} ${yLabelY})`,
                 "font-size": 13, fill: "var(--muted)",
             }, data.y_label || ""));
+            chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         }
 
         function legendEntry(tag, colour, labelText, metaText) {
