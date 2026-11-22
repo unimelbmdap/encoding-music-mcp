@@ -13,9 +13,16 @@ from typing import Any
 from fastmcp.tools import ToolResult
 from mcp.types import TextContent
 
+from ._bar_common import (
+    GROUP_BY_OPTIONS,
+    LAYOUT_OPTIONS,
+    BarCounts,
+    bar_text_summary,
+    custom_order,
+    percent_setting,
+)
 from ._crim_chart_common import (
     chart_title_label,
-    crim_colours,
     load_scores,
     resolve_option,
     settings_line,
@@ -38,23 +45,6 @@ _X_LABELS = {
     "c": "Interval (semitones)",
     "z": "Interval (zero-based diatonic)",
 }
-GROUP_BY_OPTIONS = ("voice", "title", "composer", "none")
-LAYOUT_OPTIONS = ("stacked", "grouped", "facet")
-
-
-def _voice_label(column: str, interval_type: str) -> str:
-    """'1' -> 'V1'; harmonic pairs '2_1' -> 'V2–V1'."""
-    parts = str(column).split("_")
-    if all(part.isdigit() for part in parts):
-        return "–".join(f"V{part}" for part in parts)
-    return str(column)
-
-
-def _voice_sort_key(column: str) -> tuple[Any, ...]:
-    parts = str(column).split("_")
-    if all(part.isdigit() for part in parts):
-        return (0, *(int(part) for part in parts))
-    return (1, str(column))
 
 
 def _build_interval_payload(
@@ -78,11 +68,9 @@ def _build_interval_payload(
     layout = resolve_option(layout, LAYOUT_OPTIONS, "layout")
     scores = load_scores(filename, filenames)
 
-    # (group, interval) -> count, groups in order of first appearance
-    counts: dict[str, dict[str, int]] = {}
-    group_files: dict[str, list[str]] = {}
-    all_values: list[str] = []
-    voice_groups: set[str] = set()
+    bars = BarCounts(
+        group_by, "All voices" if interval_type == "melodic" else "All voice pairs"
+    )
     for score in scores:
         piece = score.piece
         if interval_type == "melodic":
@@ -95,28 +83,9 @@ def _build_interval_payload(
             values = values[~values.isin(["", "-"])]
             if not include_rests:
                 values = values[values != "Rest"]
-            if values.empty:
-                continue
-            if group_by == "voice":
-                label = _voice_label(column, interval_type)
-                voice_groups.add(str(column))
-            elif group_by == "title":
-                label = score.title
-            elif group_by == "composer":
-                label = score.composer or "Unknown composer"
-            else:
-                label = (
-                    "All voices" if interval_type == "melodic" else "All voice pairs"
-                )
-            group = counts.setdefault(label, {})
-            files = group_files.setdefault(label, [])
-            if score.filename not in files:
-                files.append(score.filename)
-            for value in values:
-                group[value] = group.get(value, 0) + 1
-            all_values.extend(values)
+            bars.add(score, column, values)
 
-    if not counts:
+    if not bars.counts:
         raise ValueError(
             f"No {interval_type} intervals found in: "
             + ", ".join(score.filename for score in scores)
@@ -124,68 +93,12 @@ def _build_interval_payload(
 
     notes: list[str] = []
     if interval_order:
-        categories = [str(value) for value in interval_order]
-        present = set(all_values)
-        missing = [c for c in categories if c not in present]
-        left_out = sorted(present - set(categories))
-        if missing:
-            notes.append("Not found in the music: " + ", ".join(missing))
-        if left_out:
-            notes.append(
-                f"{len(left_out)} other interval{'s are' if len(left_out) != 1 else ' is'}"
-                " not in interval_order and not shown: " + ", ".join(left_out)
-            )
+        categories, notes = custom_order(
+            interval_order, bars.values_seen, "interval", "interval_order"
+        )
     else:
-        categories = sort_interval_values(all_values, include_rests=include_rests)
-
-    # Voices (or voice pairs) in score order, as with CRIM's category_orders.
-    labels = list(counts)
-    if group_by == "voice":
-        labels.sort(
-            key=lambda label: _voice_sort_key(
-                next(c for c in voice_groups if _voice_label(c, interval_type) == label)
-            )
-        )
-
-    colours = crim_colours()
-    grand_total = sum(
-        sum(counts[label].get(c, 0) for c in categories) for label in labels
-    )
-    series: list[dict[str, Any]] = []
-    value_max = 0.0
-    for index, label in enumerate(labels):
-        group = counts[label]
-        category_counts = [group.get(category, 0) for category in categories]
-        total = sum(category_counts)
-        if percent:
-            # Stacked bars share one whole; grouped and faceted bars are
-            # each a share of their own group.
-            denominator = grand_total if layout == "stacked" else total
-            values = [
-                count / denominator if denominator else 0.0 for count in category_counts
-            ]
-        else:
-            values = [float(count) for count in category_counts]
-        value_max = max(value_max, max(values, default=0.0))
-        series.append(
-            {
-                "id": label.lower().replace(" ", "-"),
-                "label": label,
-                "color": colours[index % len(colours)],
-                "values": values,
-                "counts": category_counts,
-                "total": total,
-                "filenames": group_files[label],
-            }
-        )
-    if layout == "stacked":
-        value_max = max(
-            (
-                sum(entry["values"][i] for entry in series)
-                for i in range(len(categories))
-            ),
-            default=0.0,
-        )
+        categories = sort_interval_values(bars.values_seen, include_rests=include_rests)
+    series, value_max, grand_total = bars.series(categories, percent, layout)
 
     what = "Melodic" if interval_type == "melodic" else "Harmonic"
     series_label = {
@@ -201,14 +114,6 @@ def _build_interval_payload(
             "compound" if compound else "simple",
         ]
     )
-    if percent:
-        percent_setting = (
-            "percent of all intervals"
-            if layout == "stacked"
-            else "percent of each group's intervals"
-        )
-    else:
-        percent_setting = "number of intervals"
 
     return {
         "chart": "bar",
@@ -217,7 +122,7 @@ def _build_interval_payload(
             [
                 f"{interval_type}: {interval_setting}",
                 "rests included" if include_rests else None,
-                percent_setting,
+                percent_setting(percent, layout, "intervals"),
                 f"{grand_total} intervals",
                 "custom interval order" if interval_order else None,
                 f"{len(scores)} pieces" if len(scores) > 1 else None,
@@ -250,21 +155,6 @@ def _build_interval_payload(
         "category_colors": {},
         "series": series,
     }
-
-
-def _text_summary(payload: dict[str, Any]) -> str:
-    lines = [f"{payload['title']} ({' · '.join(payload['settings'])})"]
-    for entry in payload["series"]:
-        parts = [
-            f"{category} {count}"
-            for category, count in zip(
-                payload["categories"], entry["counts"], strict=True
-            )
-            if count
-        ]
-        lines.append(f"- {entry['label']} ({entry['total']}): " + ", ".join(parts))
-    lines.extend(f"Note: {note}" for note in payload["notes"])
-    return "\n".join(lines)
 
 
 def plot_interval_distribution(
@@ -331,6 +221,6 @@ def plot_interval_distribution(
         interval_order=interval_order,
     )
     return ToolResult(
-        content=[TextContent(type="text", text=_text_summary(payload))],
+        content=[TextContent(type="text", text=bar_text_summary(payload))],
         structured_content=payload,
     )

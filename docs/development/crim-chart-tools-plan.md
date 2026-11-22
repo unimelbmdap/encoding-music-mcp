@@ -87,7 +87,9 @@ Each tool is built, tested and documented before the next one starts.
 - **Pitch positions:** from `sorting_lists.pitch_order`, replacing the MCP's own MIDI helpers
 - **Text-only tool:** add `get_voice_ranges`
 
-### 5. `plot_note_distribution` (bar viewer)
+### 5. `plot_note_distribution` (bar viewer): done
+
+[Docs](../tools/visualisation/note-distribution.md). Shares `tools/visualisation/_bar_common.py` with the interval chart (grouping, percentages, stacking, custom orders). Built with `weight_by_duration` (checked against `note_weights`), `combine_unisons`, and the same `group_by`, `layout` and `percent` options as tool 6.
 
 - **Data:** `piece.notes()`, counting pitch (with octave) per voice
 - **CRIM model:** the tutorial's "Bar Graphs of Notes in Each Voice" (the CRIM recipe is reproduced, since there is no single viz function)
@@ -111,7 +113,9 @@ Each tool is built, tested and documented before the next one starts.
   - `include_rests`
 - **Order:** `sorting_lists.sort_interval_values` / `interval_order_quality`
 
-### 7. `plot_melodic_species` (progress viewer)
+### 7. `plot_melodic_species` (progress viewer): done
+
+[Docs](../tools/visualisation/melodic-species.md). The progress viewer gained section ticks (`x_ticks`) and sized dots. Added beyond CRIM: `octave_order`, and a note suggesting `limit_to_entries=False` when entries give fewer than five leaps (the Morley duets have one to three). The text-only `get_melodic_species` was not needed: the chart's text summary lists every leap.
 
 - **Data:** `piece.melodic_species(limit_to_entries=…)`
 - **CRIM model:** `viz.plot_species`
@@ -121,7 +125,9 @@ Each tool is built, tested and documented before the next one starts.
   - `limit_to_entries`: default True, meaning only leaps after a rest
 - **Text-only tool:** add `get_melodic_species`
 
-### 8. `plot_species_cadences` (progress viewer, two panels)
+### 8. `plot_species_cadences` (progress viewer, two panels): done
+
+[Docs](../tools/visualisation/species-cadences.md). The progress viewer gained legend sections, diamond markers and per-panel y labels. `title` matches a piece's title or filename.
 
 - **Data:** `melodic_species()` and `cadences()` for the same pieces
 - **CRIM model:** `viz.plot_species_cadences`

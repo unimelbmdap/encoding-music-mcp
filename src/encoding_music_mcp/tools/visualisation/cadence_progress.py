@@ -39,6 +39,57 @@ def _number(value: Any) -> str:
     return str(int(value)) if value.is_integer() else f"{value:g}"
 
 
+def cadence_point(row: Any, title: str | None = None) -> dict[str, Any]:
+    """One cadence as a progress-viewer dot: x Progress, y Tone, coloured by type.
+
+    ``title`` (for charts of several pieces) is added to the tooltip.
+    """
+    import pandas as pd
+
+    tone = str(row["Tone"])
+    cad_type = str(row["CadType"]) if pd.notna(row.get("CadType")) else _UNCLASSIFIED
+    measure, beat = _number(row.get("Measure")), _number(row.get("Beat"))
+    tooltip = [f"{cad_type} on {tone}", f"m. {measure}, beat {beat}"]
+    if title:
+        tooltip.insert(0, title)
+    return {
+        "x": float(row["Progress"]),
+        "y": tone,
+        "group": cad_type,
+        "measure": None if measure == "?" else float(row["Measure"]),
+        "beat": None if beat == "?" else float(row["Beat"]),
+        "tooltip": "\n".join(tooltip),
+    }
+
+
+def cadence_type_groups(types_seen: list[str]) -> list[dict[str, Any]]:
+    """Legend entries for the cadence types found, in CRIM's order and colours."""
+    from crim_intervals.sorting_lists import cadence_type_colors, cadence_type_order
+
+    present = set(types_seen) - {_UNCLASSIFIED}
+    type_order = [
+        t for t in ordered_with_extras(cadence_type_order, present) if t in present
+    ]
+    colours = crim_colours()
+    groups = [
+        {
+            "label": cad_type,
+            "color": cadence_type_colors.get(cad_type, colours[i % len(colours)]),
+            "count": types_seen.count(cad_type),
+        }
+        for i, cad_type in enumerate(type_order)
+    ]
+    if _UNCLASSIFIED in types_seen:
+        groups.append(
+            {
+                "label": _UNCLASSIFIED,
+                "color": _UNCLASSIFIED_COLOUR,
+                "count": types_seen.count(_UNCLASSIFIED),
+            }
+        )
+    return groups
+
+
 def _tone_order(tone_ordering: str | list[str]) -> tuple[str, list[str]]:
     from crim_intervals.sorting_lists import (
         cadence_progress_tone_order,
@@ -61,7 +112,6 @@ def _build_cadence_progress_payload(
     tone_ordering: str | list[str],
 ) -> dict[str, Any]:
     import pandas as pd
-    from crim_intervals.sorting_lists import cadence_type_colors, cadence_type_order
 
     order_name, tone_order = _tone_order(tone_ordering)
     scores = load_scores(filename, filenames)
@@ -79,28 +129,12 @@ def _build_cadence_progress_payload(
         if toned.empty:
             notes.append(f"{score.filename}: no cadences with a tone")
             continue
-        points = []
-        for _, row in toned.iterrows():
-            tone = str(row["Tone"])
-            cad_type = (
-                str(row["CadType"]) if pd.notna(row.get("CadType")) else _UNCLASSIFIED
-            )
-            tones_seen.append(tone)
-            types_seen.append(cad_type)
-            measure, beat = _number(row.get("Measure")), _number(row.get("Beat"))
-            tooltip = [f"{cad_type} on {tone}", f"m. {measure}, beat {beat}"]
-            if multi:
-                tooltip.insert(0, score.title)
-            points.append(
-                {
-                    "x": float(row["Progress"]),
-                    "y": tone,
-                    "group": cad_type,
-                    "measure": None if measure == "?" else float(row["Measure"]),
-                    "beat": None if beat == "?" else float(row["Beat"]),
-                    "tooltip": "\n".join(tooltip),
-                }
-            )
+        points = [
+            cadence_point(row, score.title if multi else None)
+            for _, row in toned.iterrows()
+        ]
+        tones_seen.extend(p["y"] for p in points)
+        types_seen.extend(p["group"] for p in points)
         panels.append(
             {
                 "id": score.filename,
@@ -124,29 +158,7 @@ def _build_cadence_progress_payload(
     categories = [
         t for t in ordered_with_extras(tone_order, tones_seen) if t in present_tones
     ]
-    present_types = set(types_seen) - {_UNCLASSIFIED}
-    type_order = [
-        t
-        for t in ordered_with_extras(cadence_type_order, present_types)
-        if t in present_types
-    ]
-    colours = crim_colours()
-    groups = [
-        {
-            "label": cad_type,
-            "color": cadence_type_colors.get(cad_type, colours[i % len(colours)]),
-            "count": types_seen.count(cad_type),
-        }
-        for i, cad_type in enumerate(type_order)
-    ]
-    if _UNCLASSIFIED in types_seen:
-        groups.append(
-            {
-                "label": _UNCLASSIFIED,
-                "color": _UNCLASSIFIED_COLOUR,
-                "count": types_seen.count(_UNCLASSIFIED),
-            }
-        )
+    groups = cadence_type_groups(types_seen)
 
     if order_name == DEFAULT_TONE_ORDER:
         tone_setting = None

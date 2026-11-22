@@ -70,6 +70,9 @@ nav:
           - Cadence Progress: tools/visualisation/cadence-progress.md
           - Voice Range Chart: tools/visualisation/voice-range-chart.md
           - Interval Distribution: tools/visualisation/interval-distribution.md
+          - Note Distribution: tools/visualisation/note-distribution.md
+          - Melodic Species: tools/visualisation/melodic-species.md
+          - Species and Cadences: tools/visualisation/species-cadences.md
       - Play Excerpt: tools/play-excerpt.md
       - Conversation Report: tools/conversation-report.md
       - Intervals:

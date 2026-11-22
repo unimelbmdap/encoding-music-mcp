@@ -57,6 +57,9 @@ encoding-music-mcp provides a suite of tools for analyzing MEI files. Tools work
 | [`plot_cadence_progress`](visualisation/cadence-progress.md) | Display where each cadence falls in a piece, by tone and type | [Documentation](visualisation/cadence-progress.md) |
 | [`plot_voice_range_chart`](visualisation/voice-range-chart.md) | Display weighted (modal) voice ranges with reference lines for the final | [Documentation](visualisation/voice-range-chart.md) |
 | [`plot_interval_distribution`](visualisation/interval-distribution.md) | Display melodic or harmonic intervals as stacked, grouped or faceted bars | [Documentation](visualisation/interval-distribution.md) |
+| [`plot_note_distribution`](visualisation/note-distribution.md) | Display the notes in each voice, low to high, counted or weighted by duration | [Documentation](visualisation/note-distribution.md) |
+| [`plot_melodic_species`](visualisation/melodic-species.md) | Display the octave species articulated by melodic leaps through each piece | [Documentation](visualisation/melodic-species.md) |
+| [`plot_species_cadences`](visualisation/species-cadences.md) | Display melodic species above cadences on one progress axis | [Documentation](visualisation/species-cadences.md) |
 
 ### Playback Tools
 
@@ -118,6 +121,9 @@ Tools for viewing derived visual summaries:
 - **[plot_cadence_progress](visualisation/cadence-progress.md)**: Plot each cadence's position in the piece, by tone and type
 - **[plot_voice_range_chart](visualisation/voice-range-chart.md)**: Plot weighted (modal) voice ranges across pieces
 - **[plot_interval_distribution](visualisation/interval-distribution.md)**: Plot melodic or harmonic interval counts by voice, piece or composer
+- **[plot_note_distribution](visualisation/note-distribution.md)**: Plot note counts (or durations) by voice, piece or composer
+- **[plot_melodic_species](visualisation/melodic-species.md)**: Plot the octave species articulated by melodic leaps
+- **[plot_species_cadences](visualisation/species-cadences.md)**: Plot melodic species and cadences together
 
 ### Playback
 

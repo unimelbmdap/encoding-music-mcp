@@ -264,6 +264,62 @@ INTERVAL_DISTRIBUTION_OUTPUT_SCHEMA: dict[str, Any] = {
     "required": list(_INTERVAL_DISTRIBUTION_PROPERTIES),
 }
 
+_NOTE_DISTRIBUTION_PROPERTIES: dict[str, Any] = {
+    key: value
+    for key, value in _CADENCE_BAR_PROPERTIES.items()
+    if key not in {"by", "tone_ordering"}
+} | {
+    "include_rests": {"type": "boolean"},
+    "weight_by_duration": {"type": "boolean"},
+    "combine_unisons": {"type": "boolean"},
+    "pitch_order": {"type": "string"},
+}
+
+NOTE_DISTRIBUTION_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _NOTE_DISTRIBUTION_PROPERTIES,
+    "required": list(_NOTE_DISTRIBUTION_PROPERTIES),
+}
+
+_PROGRESS_COMMON_PROPERTIES: dict[str, Any] = {
+    "chart": {"type": "string"},
+    "title": {"type": "string"},
+    "settings": _STRING_ARRAY,
+    "notes": _STRING_ARRAY,
+    "filename": {"type": "string"},
+    "filenames": _STRING_ARRAY,
+    "score_count": {"type": "integer"},
+    "limit_to_entries": {"type": "boolean"},
+    "x_label": {"type": "string"},
+    "y_label": {"type": "string"},
+    "categories": _STRING_ARRAY,
+    "group_label": {"type": "string"},
+    "groups": _OBJECT_ARRAY,
+    "marker_size": {"type": "string"},
+    "panels": _OBJECT_ARRAY,
+}
+
+_MELODIC_SPECIES_PROPERTIES: dict[str, Any] = _PROGRESS_COMMON_PROPERTIES | {
+    "show_voice_detail": {"type": "boolean"},
+    "progress_bins": {"type": "integer"},
+    "x_ticks": {"type": ["array", "null"], "items": {"type": "object"}},
+}
+
+MELODIC_SPECIES_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _MELODIC_SPECIES_PROPERTIES,
+    "required": list(_MELODIC_SPECIES_PROPERTIES),
+}
+
+SPECIES_CADENCES_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _PROGRESS_COMMON_PROPERTIES,
+    "required": list(_PROGRESS_COMMON_PROPERTIES),
+}
+
 MELODIC_NGRAM_HEATMAP_OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,

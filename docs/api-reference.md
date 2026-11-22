@@ -30,6 +30,9 @@ Complete reference for all encoding-music-mcp tools.
 | `plot_cadence_progress` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "flats_to_sharps"` | Progress chart payload | [Docs](tools/visualisation/cadence-progress.md) |
 | `plot_voice_range_chart` | `filename: str | None = None, filenames: list[str] | None = None, top_n: int | None = 7, final: str | None = None, voices: list[str] | None = None, piece_order: str | list[str] = "mass", sort_voice: str = "2"` | Range chart payload | [Docs](tools/visualisation/voice-range-chart.md) |
 | `plot_interval_distribution` | `filename: str | None = None, filenames: list[str] | None = None, interval_type: str = "melodic", kind: str = "q", compound: bool = True, directed: bool = True, include_rests: bool = False, group_by: str = "voice", layout: str = "stacked", percent: bool = False, interval_order: list[str] | None = None` | Bar chart payload | [Docs](tools/visualisation/interval-distribution.md) |
+| `plot_note_distribution` | `filename: str | None = None, filenames: list[str] | None = None, include_rests: bool = False, weight_by_duration: bool = False, combine_unisons: bool = False, group_by: str = "voice", layout: str = "stacked", percent: bool = False, pitch_order: str | list[str] = "pitch"` | Bar chart payload | [Docs](tools/visualisation/note-distribution.md) |
+| `plot_melodic_species` | `filename: str | None = None, filenames: list[str] | None = None, limit_to_entries: bool = True, show_voice_detail: bool = True, progress_bins: int = 5, octave_order: list[str] | None = None` | Progress chart payload | [Docs](tools/visualisation/melodic-species.md) |
+| `plot_species_cadences` | `filename: str | None = None, filenames: list[str] | None = None, title: str | None = None, limit_to_entries: bool = True` | Progress chart payload | [Docs](tools/visualisation/species-cadences.md) |
 | `play_excerpt` | `filename: str | None = None, start_q: float = 0.0, end_q: float = None, bpm: int = 60` | Audio player payload | [Docs](tools/play-excerpt.md) |
 | `load_audio_resource` | `resource_uri: str` | Base64 audio payload | [Docs](tools/play-excerpt.md#load_audio_resource) |
 | `get_conversation_report` | `session_id: str` | Attached JSONL conversation report | [Docs](tools/conversation-report.md) |
@@ -790,6 +793,58 @@ Plot a bar chart of melodic or harmonic intervals, following CRIM tutorials 06 a
     Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
 
 [Full Documentation ->](tools/visualisation/interval-distribution.md)
+
+### plot_note_distribution(filename=None, filenames=None, include_rests=False, weight_by_duration=False, combine_unisons=False, group_by="voice", layout="stacked", percent=False, pitch_order="pitch")
+
+Plot a bar chart of notes (pitch with octave), following the CRIM visualization guide. Built on CRIM's `ImportedPiece.notes()`, with pitches ordered by `sorting_lists.sort_pitch_values`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames, combined into one chart
+- `include_rests` (bool, optional): Count rests (default: `False`)
+- `weight_by_duration` (bool, optional): Sum durations in quarter notes instead of counting (default: `False`)
+- `combine_unisons` (bool, optional): Treat repeated pitches as one note (default: `False`)
+- `group_by` (str, optional): `"voice"`, `"title"`, `"composer"` or `"none"` (default: `"voice"`)
+- `layout` (str, optional): `"stacked"`, `"grouped"` or `"facet"` (default: `"stacked"`)
+- `percent` (bool, optional): Percentages instead of counts (default: `False`)
+- `pitch_order` (str | list[str], optional): `"pitch"`, `"recta"` or a list of pitches (default: `"pitch"`)
+
+**Returns**: the bar viewer payload (as for `plot_cadence_bar_chart`, without `by` and `tone_ordering`), plus `include_rests`, `weight_by_duration`, `combine_unisons` and `pitch_order`.
+
+[Full Documentation ->](tools/visualisation/note-distribution.md)
+
+### plot_melodic_species(filename=None, filenames=None, limit_to_entries=True, show_voice_detail=True, progress_bins=5, octave_order=None)
+
+Plot the octave species articulated by melodic leaps across each piece. Built on CRIM's `ImportedPiece.melodic_species()` and modelled on `visualizations.plot_species`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames, one row per piece
+- `limit_to_entries` (bool, optional): Only leaps that begin a phrase (default: `True`)
+- `show_voice_detail` (bool, optional): One dot per leap by voice; `False` groups leaps into sections (default: `True`)
+- `progress_bins` (int, optional): Number of sections (default: `5`)
+- `octave_order` (list[str] | None, optional): Custom bottom-to-top order of octave species
+
+**Returns**: the progress viewer payload (`chart`, `title`, `settings`, `notes`, `filename`, `filenames`, `score_count`, `limit_to_entries`, `show_voice_detail`, `progress_bins`, `x_label`, `x_ticks`, `y_label`, `categories`, `group_label`, `groups`, `marker_size`, `panels`).
+
+[Full Documentation ->](tools/visualisation/melodic-species.md)
+
+### plot_species_cadences(filename=None, filenames=None, title=None, limit_to_entries=True)
+
+Plot melodic species (above) and cadences (below) on one progress axis, two panels per piece. Built on CRIM's `melodic_species()` and `cadences()`, modelled on `visualizations.plot_species_cadences`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames
+- `title` (str | None, optional): Show only this piece (title or filename)
+- `limit_to_entries` (bool, optional): Only leaps that begin a phrase (default: `True`)
+
+**Returns**: the progress viewer payload (as for `plot_melodic_species`, without `show_voice_detail`, `progress_bins` and `x_ticks`), with each panel carrying its own `categories` and `y_label`.
+
+!!! note
+    These tools require the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/species-cadences.md)
 
 ## Playback Tools
 

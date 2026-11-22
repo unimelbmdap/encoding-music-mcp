@@ -9,7 +9,9 @@
         Generic progress viewer for CRIM chart tools (ui://charts/progress.html).
         Dots on a 0–1 progress axis against ordered categories, one panel per piece.
         Payload: title, settings[], notes[], x_label, y_label,
-        categories[] (bottom to top), group_label, groups[{label, color, count}],
+        categories[] (bottom to top), group_label,
+        groups[{label, color, count, section?, shape? ("circle" | "diamond")}],
+        x_ticks?[{x, label}] (replace the default 0–100% ticks, e.g. for sections),
         marker_size ("large" | "medium" | "small"),
         panels[{id, label, categories?, y_label?,
                 points[{x, y, group, tooltip, size?}]}].
@@ -80,6 +82,8 @@
         .legend-item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
         .swatch { flex: none; width: 12px; height: 12px; border-radius: 50%; }
         .legend-meta { color: var(--muted); }
+        .legend-section { flex-basis: 100%; margin-top: 4px; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+        .legend-section:first-child { margin-top: 0; }
         .chart-wrap { margin-top: 12px; overflow-x: auto; }
         svg { display: block; width: 100%; min-width: 520px; height: auto; color: var(--fg); }
     </style>
@@ -126,6 +130,9 @@
             chart.replaceChildren();
             chart.setAttribute("aria-label", data.title || "Progress chart");
             const colours = Object.fromEntries((data.groups || []).map((g) => [g.label, g.color]));
+            const shapes = Object.fromEntries((data.groups || []).map((g) => [g.label, g.shape || "circle"]));
+            // Default ticks are progress percentages; x_ticks (e.g. sections) replace them.
+            const xTicks = data.x_ticks || [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: t, label: `${Math.round(t * 100)}%` }));
             const radius = RADIUS[data.marker_size] || RADIUS.medium;
             const minRowH = Math.max(radius * 2 + 12, 26);
             // Like CRIM's fixed figure height: a few rows spread out to fill a panel.
@@ -165,12 +172,13 @@
                         "font-size": 14, "font-weight": 600, fill: "currentColor",
                     }, category));
                 });
-                [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
-                    chart.appendChild(svgNode("line", { x1: x(t), x2: x(t), y1: top, y2: top + plotH, stroke: "var(--grid)" }));
+                xTicks.forEach((t) => {
+                    chart.appendChild(svgNode("line", { x1: x(t.x), x2: x(t.x), y1: top, y2: top + plotH, stroke: "var(--grid)" }));
                 });
                 chart.appendChild(svgNode("line", { x1: left, x2: left + plotW, y1: top + plotH, y2: top + plotH, stroke: "var(--axis)" }));
                 chart.appendChild(svgNode("line", { x1: left, x2: left, y1: top, y2: top + plotH, stroke: "var(--axis)" }));
-                if (yLabel && !panel.label) {
+                // A panel's own y_label is always shown; the shared one only without panel titles.
+                if (yLabel && (panel.y_label || !panel.label)) {
                     const cx = 14, cy = top + plotH / 2;
                     chart.appendChild(svgNode("text", {
                         x: cx, y: cy, "text-anchor": "middle", transform: `rotate(-90 ${cx} ${cy})`,
@@ -182,21 +190,23 @@
                     .filter((p) => !hiddenGroups.has(p.group) && categories.includes(p.y))
                     .forEach((p) => {
                         const r = p.size === undefined || p.size === null ? radius : 3 + Math.sqrt(Math.max(p.size, 0)) * radius * 1.4;
-                        const dot = svgNode("circle", {
-                            cx: x(p.x), cy: y(p.y), r, fill: colours[p.group] || "var(--muted)",
-                            "fill-opacity": 0.85, stroke: "var(--panel)", "stroke-width": 1.5,
-                        });
-                        dot.appendChild(svgNode("title", {}, `${p.tooltip || p.group}\n${Math.round(p.x * 100)}% through`));
+                        const cx = x(p.x), cy = y(p.y);
+                        const style = { fill: colours[p.group] || "var(--muted)", "fill-opacity": 0.85, stroke: "var(--panel)", "stroke-width": 1.5 };
+                        const dot = shapes[p.group] === "diamond"
+                            ? svgNode("path", { d: `M ${cx} ${cy - r * 1.25} L ${cx + r * 1.25} ${cy} L ${cx} ${cy + r * 1.25} L ${cx - r * 1.25} ${cy} Z`, ...style })
+                            : svgNode("circle", { cx, cy, r, ...style });
+                        const where = data.x_ticks ? "" : `\n${Math.round(p.x * 100)}% through`;
+                        dot.appendChild(svgNode("title", {}, `${p.tooltip || p.group}${where}`));
                         chart.appendChild(dot);
                     });
 
                 top += plotH;
                 const last = pi === data.panels.length - 1;
                 if (last) {
-                    [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
+                    xTicks.forEach((t) => {
                         chart.appendChild(svgNode("text", {
-                            x: x(t), y: top + 18, "text-anchor": "middle", "font-size": 12, fill: "var(--muted)",
-                        }, `${Math.round(t * 100)}%`));
+                            x: x(t.x), y: top + 18, "text-anchor": "middle", "font-size": 12, fill: "var(--muted)",
+                        }, t.label));
                     });
                     chart.appendChild(svgNode("text", {
                         x: left + plotW / 2, y: top + 42, "text-anchor": "middle", "font-size": 13, fill: "var(--muted)",
@@ -213,7 +223,16 @@
             const legend = $("legend");
             legend.replaceChildren();
             $("legend-title").textContent = data.group_label || "Groups";
+            let section = null;
             (data.groups || []).forEach((group) => {
+                // Groups may come in sections (e.g. voices, then cadence types).
+                if (group.section && group.section !== section) {
+                    section = group.section;
+                    const heading = document.createElement("span");
+                    heading.className = "legend-section";
+                    heading.textContent = section;
+                    legend.appendChild(heading);
+                }
                 const item = document.createElement("button");
                 item.type = "button";
                 item.className = "legend-item";
@@ -221,6 +240,7 @@
                 const swatch = document.createElement("span");
                 swatch.className = "swatch";
                 swatch.style.background = group.color;
+                if (group.shape === "diamond") swatch.style.transform = "rotate(45deg) scale(0.85)", swatch.style.borderRadius = "2px";
                 const label = document.createElement("span");
                 label.textContent = group.label;
                 item.append(swatch, label);
