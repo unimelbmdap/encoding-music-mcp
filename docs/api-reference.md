@@ -28,6 +28,7 @@ Complete reference for all encoding-music-mcp tools.
 | `plot_cadence_radar` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "diatonic", group_by: str = "title", limit_to_active: bool = True` | Radar chart payload | [Docs](tools/visualisation/cadence-radar.md) |
 | `plot_cadence_bar_chart` | `filename: str | None = None, filenames: list[str] | None = None, by: str = "type", percent: bool = True, group_by: str = "title", tone_ordering: str | list[str] = "diatonic"` | Bar chart payload | [Docs](tools/visualisation/cadence-bar-chart.md) |
 | `plot_cadence_progress` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "flats_to_sharps"` | Progress chart payload | [Docs](tools/visualisation/cadence-progress.md) |
+| `plot_voice_range_chart` | `filename: str | None = None, filenames: list[str] | None = None, top_n: int | None = 7, final: str | None = None, voices: list[str] | None = None, piece_order: str | list[str] = "mass", sort_voice: str = "2"` | Range chart payload | [Docs](tools/visualisation/voice-range-chart.md) |
 | `play_excerpt` | `filename: str | None = None, start_q: float = 0.0, end_q: float = None, bpm: int = 60` | Audio player payload | [Docs](tools/play-excerpt.md) |
 | `load_audio_resource` | `resource_uri: str` | Base64 audio payload | [Docs](tools/play-excerpt.md#load_audio_resource) |
 | `get_conversation_report` | `session_id: str` | Attached JSONL conversation report | [Docs](tools/conversation-report.md) |
@@ -703,6 +704,67 @@ Plot where each cadence falls in one or more scores: progress on the x axis, ton
     Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
 
 [Full Documentation ->](tools/visualisation/cadence-progress.md)
+
+### plot_voice_range_chart(filename=None, filenames=None, top_n=7, final=None, voices=None, piece_order="mass", sort_voice="2")
+
+Plot weighted (modal) voice ranges as horizontal bars, one row per piece and voice, with reference lines for a shared final. Built on CRIM's `ImportedPiece.voice_ranges()` and modelled on `visualizations.voice_range_chart`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames to compare
+- `top_n` (int | None, optional): How many of each voice's most prominent pitches (by duration) set its range; `None` gives the full range (default: `7`)
+- `final` (str | None, optional): Show only pieces with this final, e.g. `"G"` or `"Bb"`
+- `voices` (list[str] | None, optional): Show only these voice numbers
+- `piece_order` (str | list[str], optional): `"mass"`, `"range"`, `"alpha"`, `"given"`, or a list of titles or filenames (default: `"mass"`)
+- `sort_voice` (str, optional): Voice whose lowest note orders pieces for `"mass"` and `"range"` (default: `"2"`)
+
+**Returns**:
+```python
+{
+    "chart": "range",
+    "title": str,
+    "settings": list[str],
+    "notes": list[str],
+    "filename": str,
+    "filenames": list[str],
+    "score_count": int,
+    "top_n": int | None,
+    "final": str | None,
+    "piece_order": str,
+    "sort_voice": str,
+    "x_label": str,
+    "x_min": float,
+    "x_max": float,
+    "ticks": [{"ps": float, "label": str}],
+    "reference_final": str | None,
+    "reference_lines": [{"ps": float, "label": str}],
+    "voices": [{"voice": str, "label": str, "color": str}],
+    "pieces": [
+        {
+            "title": str,
+            "composer": str | None,
+            "filename": str,
+            "final": str | None,
+            "rows": [
+                {
+                    "voice": str,
+                    "low": str,
+                    "high": str,
+                    "low_ps": float,
+                    "high_ps": float,
+                    "range": str,
+                    "color": str,
+                }
+            ],
+        }
+    ],
+}
+```
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/voice-range-chart.md)
 
 ## Playback Tools
 

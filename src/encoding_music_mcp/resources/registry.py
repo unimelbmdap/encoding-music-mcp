@@ -81,6 +81,23 @@ def progress_chart_viewer() -> str:
 
 
 @mcp.resource(
+    "ui://charts/range.html",
+    name="Range Chart Viewer",
+    description="Horizontal pitch-range bars per piece and voice, with reference lines",
+    app=AppConfig(
+        csp=ResourceCSP(
+            resource_domains=[
+                "https://unpkg.com",
+            ],
+        ),
+    ),
+)
+def range_chart_viewer() -> str:
+    """Return the HTML template for the generic range chart app."""
+    return (_chart_templates_dir / "range.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
     "ui://notation/view.html",
     name="Notation Viewer",
     description="Interactive sheet music viewer powered by Verovio",

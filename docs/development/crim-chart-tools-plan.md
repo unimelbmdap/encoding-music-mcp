@@ -72,9 +72,9 @@ Each tool is built, tested and documented before the next one starts.
 - **Hover:** measure, beat, type and tone
 - **Possible later variant:** CRIM's tone × type bubble chart (the "Something you might try" chart), as `plot_cadence_tone_type`
 
-### 4. Weighted voice ranges (range viewer)
+### 4. `plot_voice_range_chart` (range viewer): done
 
-This extends `plot_voice_ranges`, or becomes a new `plot_voice_range_chart` (to be decided when we get there).
+[Docs](../tools/visualisation/voice-range-chart.md). A separate tool, so `plot_voice_ranges` stays as it is. This step also built `ui://charts/range.html`. Added beyond CRIM: `top_n=None` for the full range, a `voices` filter, and piece lists that may name filenames as well as titles. The text-only `get_voice_ranges` was not needed: the chart's text summary lists every range.
 
 - **Data:** `piece.voice_ranges(top_n=7)`. Each range runs from the lowest to the highest of the voice's `top_n` most prominent pitches, ranked by duration.
 - **CRIM model:** `viz.voice_range_chart`

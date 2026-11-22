@@ -68,6 +68,7 @@ nav:
           - Cadence Radar: tools/visualisation/cadence-radar.md
           - Cadence Bar Chart: tools/visualisation/cadence-bar-chart.md
           - Cadence Progress: tools/visualisation/cadence-progress.md
+          - Voice Range Chart: tools/visualisation/voice-range-chart.md
       - Play Excerpt: tools/play-excerpt.md
       - Conversation Report: tools/conversation-report.md
       - Intervals:

@@ -216,6 +216,35 @@ CADENCE_PROGRESS_OUTPUT_SCHEMA: dict[str, Any] = {
     "required": list(_CADENCE_PROGRESS_PROPERTIES),
 }
 
+_VOICE_RANGE_CHART_PROPERTIES: dict[str, Any] = {
+    "chart": {"type": "string"},
+    "title": {"type": "string"},
+    "settings": _STRING_ARRAY,
+    "notes": _STRING_ARRAY,
+    "filename": {"type": "string"},
+    "filenames": _STRING_ARRAY,
+    "score_count": {"type": "integer"},
+    "top_n": {"type": ["integer", "null"]},
+    "final": {"type": ["string", "null"]},
+    "piece_order": {"type": "string"},
+    "sort_voice": {"type": "string"},
+    "x_label": {"type": "string"},
+    "x_min": {"type": "number"},
+    "x_max": {"type": "number"},
+    "ticks": _OBJECT_ARRAY,
+    "reference_final": {"type": ["string", "null"]},
+    "reference_lines": _OBJECT_ARRAY,
+    "voices": _OBJECT_ARRAY,
+    "pieces": _OBJECT_ARRAY,
+}
+
+VOICE_RANGE_CHART_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _VOICE_RANGE_CHART_PROPERTIES,
+    "required": list(_VOICE_RANGE_CHART_PROPERTIES),
+}
+
 MELODIC_NGRAM_HEATMAP_OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
