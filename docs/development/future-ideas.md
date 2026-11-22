@@ -24,6 +24,14 @@ CRIM's `_getPartSeries` keeps only the top note of a chord (`max(noteOrRest.note
 - **Options to consider in CRIM:** an opt-in setting that counts all chord notes (for weights), or splitting a staff's layers into separate voices before analysis.
 - This isn't a priority now, but it would make the tools more useful beyond Renaissance polyphony.
 
+### Separating data preparation from drawing in CRIM's charts
+
+Each chart function in `crim_intervals/visualizations.py` prepares its data (filtering, grouping, percentages, orders) and then builds a Plotly figure in the same function. The MCP can't display Plotly, so each MCP chart tool repeats the preparation step. `plot_cadence_radar`, for example, reproduces `cadence_radar` step by step, and a test checks that the numbers still match.
+
+- **Proposal:** give each chart a separate data function, such as `cadence_radar_data()` returning the tidy table that `cadence_radar()` plots. The MCP would call it directly, so the two could never drift apart.
+- **Related:** make `_ordered_with_extras` (CRIM's rule of "the order, plus any extras found, sorted at the end") a public helper in `sorting_lists`.
+- **Plan:** see [CRIM Chart Tools Plan](crim-chart-tools-plan.md).
+
 ## MCP tool ideas
 
 ### Weighted (modal) voice ranges

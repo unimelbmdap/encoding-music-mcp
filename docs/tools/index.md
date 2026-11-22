@@ -52,6 +52,7 @@ encoding-music-mcp provides a suite of tools for analyzing MEI files. Tools work
 | [`plot_weighted_note_distribution`](visualisation/weighted-note-distribution.md) | Display a duration-weighted pitch-class radar chart for a single score | [Documentation](visualisation/weighted-note-distribution.md) |
 | [`plot_melodic_ngram_heatmap`](visualisation/melodic-ngram-heatmap.md) | Display top melodic n-gram spans across scores and staves | [Documentation](visualisation/melodic-ngram-heatmap.md) |
 | [`plot_sonority_ngram_progress`](visualisation/sonority-ngram-progress.md) | Display low-line sonority n-grams by normalized score progress | [Documentation](visualisation/sonority-ngram-progress.md) |
+| [`plot_cadence_radar`](visualisation/cadence-radar.md) | Display the share of cadences on each tone, for one or more scores | [Documentation](visualisation/cadence-radar.md) |
 
 ### Playback Tools
 

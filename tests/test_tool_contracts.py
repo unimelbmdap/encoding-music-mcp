@@ -23,6 +23,7 @@ def test_tool_schemas_survive_mcp_protocol_listing():
         "plot_weighted_note_distribution",
         "plot_melodic_ngram_heatmap",
         "plot_sonority_ngram_progress",
+        "plot_cadence_radar",
         "play_excerpt",
         "load_audio_resource",
     }
@@ -75,6 +76,11 @@ def test_tool_schemas_survive_mcp_protocol_listing():
             "plot_sonority_ngram_progress",
             {"filename": "Bartok_Mikrokosmos_022.mei"},
             "occurrences",
+        ),
+        (
+            "plot_cadence_radar",
+            {"filename": "Morley_1595_12_Flora_wilt_thou.mei"},
+            "series",
         ),
     ],
 )

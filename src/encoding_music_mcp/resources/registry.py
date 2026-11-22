@@ -24,6 +24,26 @@ _weighted_note_distribution_html_path = (
 _melodic_ngram_heatmap_html_path = _templates_dir / "melodic_ngram_heatmap_app.html"
 _sonority_ngram_progress_html_path = _templates_dir / "sonority_ngram_progress_app.html"
 _play_excerpt_html_path = _templates_dir / "play_excerpt_app.html"
+_chart_templates_dir = _templates_dir / "charts"
+
+
+# Generic chart viewers shared by the CRIM chart tools (see
+# docs/development/crim-chart-tools-plan.md).
+@mcp.resource(
+    "ui://charts/radar.html",
+    name="Radar Chart Viewer",
+    description="Radar chart of ordered categories, one polygon per group",
+    app=AppConfig(
+        csp=ResourceCSP(
+            resource_domains=[
+                "https://unpkg.com",
+            ],
+        ),
+    ),
+)
+def radar_chart_viewer() -> str:
+    """Return the HTML template for the generic radar chart app."""
+    return (_chart_templates_dir / "radar.html").read_text(encoding="utf-8")
 
 
 @mcp.resource(

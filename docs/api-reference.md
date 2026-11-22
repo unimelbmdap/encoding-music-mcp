@@ -25,6 +25,7 @@ Complete reference for all encoding-music-mcp tools.
 | `plot_weighted_note_distribution` | `filename: str | None = None, filenames: list[str] | None = None, pitch_class_order: str | list[str] = "fifths", group_by: str = "title", group_by_staff: bool = False, include_rests: bool = False, limit_to_active: bool = True` | Radar plot payload | [Docs](tools/visualisation/weighted-note-distribution.md) |
 | `plot_melodic_ngram_heatmap` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, kind: str = "d", entries: bool = False, top_n: int = 2, combine_unisons: bool \| None = None, compound: bool = False` | Melodic n-gram heatmap payload | [Docs](tools/visualisation/melodic-ngram-heatmap.md) |
 | `plot_sonority_ngram_progress` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, compound: bool = True, sort: bool = False, minimum_beat_strength: float = 0.0` | Sonority n-gram progress payload | [Docs](tools/visualisation/sonority-ngram-progress.md) |
+| `plot_cadence_radar` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "diatonic", group_by: str = "title", limit_to_active: bool = True` | Radar chart payload | [Docs](tools/visualisation/cadence-radar.md) |
 | `play_excerpt` | `filename: str | None = None, start_q: float = 0.0, end_q: float = None, bpm: int = 60` | Audio player payload | [Docs](tools/play-excerpt.md) |
 | `load_audio_resource` | `resource_uri: str` | Base64 audio payload | [Docs](tools/play-excerpt.md#load_audio_resource) |
 | `get_conversation_report` | `session_id: str` | Attached JSONL conversation report | [Docs](tools/conversation-report.md) |
@@ -545,6 +546,54 @@ user zooms in.
     Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
 
 [Full Documentation ->](tools/visualisation/sonority-ngram-progress.md)
+
+### plot_cadence_radar(filename=None, filenames=None, tone_ordering="diatonic", group_by="title", limit_to_active=True)
+
+Plot the share of cadences on each tone as a radar chart, for one or more scores. Built on CRIM's `ImportedPiece.cadences()` and modelled on `visualizations.cadence_radar`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames to compare
+- `tone_ordering` (str | list[str], optional): `"diatonic"`, `"fifths"`, `"thirds"`, `"chromatic"` (from `sorting_lists.cadence_tone_orders`) or a custom list (default: `"diatonic"`)
+- `group_by` (str, optional): `"title"`, `"composer"` or `"final"` (default: `"title"`)
+- `limit_to_active` (bool, optional): Show only tones with cadences (default: `True`)
+
+**Returns**:
+```python
+{
+    "chart": "radar",
+    "title": str,
+    "settings": list[str],
+    "notes": list[str],
+    "filename": str,
+    "filenames": list[str],
+    "score_count": int,
+    "scores": list[dict[str, Any]],
+    "tone_ordering": str,
+    "group_by": str,
+    "limit_to_active": bool,
+    "categories": list[str],
+    "radial_max": float,
+    "value_format": "percent",
+    "count_label": "cadences",
+    "series_label": str,
+    "series": [
+        {
+            "label": str,
+            "color": str,
+            "values": list[float],
+            "counts": list[int],
+            "total": int,
+            "filenames": list[str],
+        }
+    ],
+}
+```
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/cadence-radar.md)
 
 ## Playback Tools
 

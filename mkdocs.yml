@@ -65,6 +65,7 @@ nav:
           - Weighted Note Distribution: tools/visualisation/weighted-note-distribution.md
           - Melodic N-gram Heatmap: tools/visualisation/melodic-ngram-heatmap.md
           - Sonority N-gram Progress: tools/visualisation/sonority-ngram-progress.md
+          - Cadence Radar: tools/visualisation/cadence-radar.md
       - Play Excerpt: tools/play-excerpt.md
       - Conversation Report: tools/conversation-report.md
       - Intervals:
@@ -89,6 +90,7 @@ nav:
       - Project Structure: development/structure.md
       - Report Replay Plan: development/report-replay-plan.md
       - Future Ideas: development/future-ideas.md
+      - CRIM Chart Tools Plan: development/crim-chart-tools-plan.md
   - API Reference: api-reference.md
 
 plugins:
