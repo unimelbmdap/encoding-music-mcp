@@ -154,6 +154,42 @@ CADENCE_RADAR_OUTPUT_SCHEMA: dict[str, Any] = {
     ],
 }
 
+_CADENCE_BAR_PROPERTIES: dict[str, Any] = {
+    "chart": {"type": "string"},
+    "title": {"type": "string"},
+    "settings": _STRING_ARRAY,
+    "notes": _STRING_ARRAY,
+    "filename": {"type": "string"},
+    "filenames": _STRING_ARRAY,
+    "score_count": {"type": "integer"},
+    "scores": _OBJECT_ARRAY,
+    "by": {"type": "string"},
+    "percent": {"type": "boolean"},
+    "group_by": {"type": "string"},
+    "tone_ordering": {"type": "string"},
+    "layout": {"type": "string"},
+    "categories": _STRING_ARRAY,
+    "x_label": {"type": "string"},
+    "y_label": {"type": "string"},
+    "value_format": {"type": "string"},
+    "value_max": {"type": "number"},
+    "count_label": {"type": "string"},
+    "series_label": {"type": "string"},
+    "color_by": {"type": "string"},
+    "category_colors": {
+        "type": "object",
+        "additionalProperties": {"type": "string"},
+    },
+    "series": _OBJECT_ARRAY,
+}
+
+CADENCE_BAR_CHART_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _CADENCE_BAR_PROPERTIES,
+    "required": list(_CADENCE_BAR_PROPERTIES),
+}
+
 MELODIC_NGRAM_HEATMAP_OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,

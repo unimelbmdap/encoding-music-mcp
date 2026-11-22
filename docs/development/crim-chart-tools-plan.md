@@ -42,7 +42,9 @@ Each tool is built, tested and documented before the next one starts.
   - `limit_to_active` (default True)
 - **Values:** the percentage of each group's cadences on each tone, with counts kept for hover
 
-### 2. `plot_cadence_bar_chart` (bar viewer)
+### 2. `plot_cadence_bar_chart` (bar viewer): done
+
+[Docs](../tools/visualisation/cadence-bar-chart.md). This step also built `ui://charts/bar.html` (grouped bars; stacked and faceted layouts to be added with tool 5) and `tools/visualisation/_cadence_common.py`, now shared with the radar.
 
 - **Data:** `piece.cadences()`
 - **CRIM model:** `viz.cadence_bar_chart`
@@ -51,7 +53,8 @@ Each tool is built, tested and documented before the next one starts.
   - `percent`: True by default; False gives counts
   - `group_by`: `"title"`, `"composer"` or `"final"`
 - **Rules:**
-  - Evaded and abandoned cadences have no tone. They count for `by="type"`, and are left out of `by="tone"` with a note saying how many.
+  - Rows CRIM could not classify (no `CadType`, and usually no `Tone`) are left out of both, as in CRIM, with a note.
+  - Cadences with a type but no tone (evaded or abandoned without a goal) count for `by="type"`, and are left out of `by="tone"` with a note saying how many. In the Morley canzonets, evaded cadences do have tones.
   - A single piece shown by type colours each bar by cadence type. Otherwise there is one colour per group.
 
 ### 3. `plot_cadence_progress` (progress viewer)

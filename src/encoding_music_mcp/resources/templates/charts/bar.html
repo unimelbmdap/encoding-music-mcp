@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Bar Chart</title>
+    <!--
+        Generic bar viewer for CRIM chart tools (ui://charts/bar.html).
+        Payload: title, settings[], notes[], categories[], x_label, y_label,
+        value_format ("percent" | "count"), value_max, count_label,
+        series_label, layout ("grouped"), color_by ("series" | "category"),
+        category_colors{category: colour},
+        series[{label, color, values[], counts[], total}].
+        Percent values are fractions (0.25 = 25%).
+    -->
+    <style>
+        :root {
+            --bg: #f7f8fa;
+            --panel: #ffffff;
+            --fg: #1c2230;
+            --muted: #5d6679;
+            --grid: rgba(60, 72, 96, 0.16);
+            --axis: rgba(60, 72, 96, 0.55);
+            --rule: #dfe3ea;
+            --error: #b42318;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #13171e;
+                --panel: #1b212b;
+                --fg: #e7eaf0;
+                --muted: #a0a9ba;
+                --grid: rgba(200, 210, 230, 0.14);
+                --axis: rgba(200, 210, 230, 0.5);
+                --rule: #2d3544;
+                --error: #ff8a80;
+            }
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        }
+        body { padding: 12px; }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--rule);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        h1 { margin: 0; font-size: 1.35rem; line-height: 1.25; }
+        .settings { margin-top: 6px; color: var(--muted); font-size: 0.9rem; }
+        .notes { margin: 8px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.85rem; }
+        #status { color: var(--muted); font-size: 0.95rem; }
+        #status.error { color: var(--error); }
+        #status[hidden], #content[hidden], .legend[hidden] { display: none; }
+        .legend { margin-top: 14px; }
+        .legend h2 { margin: 0 0 8px; font-size: 0.95rem; }
+        .legend-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .legend-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            max-width: 100%;
+            padding: 6px 10px;
+            border: 1px solid var(--rule);
+            border-radius: 10px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+        button.legend-item { cursor: pointer; }
+        .legend-item[aria-pressed="false"] { opacity: 0.4; }
+        .legend-item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+        .swatch { flex: none; width: 12px; height: 12px; border-radius: 3px; margin-top: 3px; }
+        .legend-label { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+        .legend-meta { color: var(--muted); font-size: 0.8rem; }
+        .chart-wrap { margin-top: 12px; overflow-x: auto; }
+        svg { display: block; width: 100%; min-width: 480px; height: auto; color: var(--fg); }
+    </style>
+</head>
+<body>
+    <main class="panel">
+        <div id="status">Waiting for chart data…</div>
+        <div id="content" hidden>
+            <h1 id="title"></h1>
+            <div id="settings" class="settings"></div>
+            <ul id="notes" class="notes" hidden></ul>
+            <section id="legend-box" class="legend">
+                <h2 id="legend-title"></h2>
+                <div id="legend" class="legend-list"></div>
+            </section>
+            <div class="chart-wrap"><svg id="chart" role="img"></svg></div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { App } from "https://unpkg.com/@modelcontextprotocol/ext-apps@0.4.0/app-with-deps";
+
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        const $ = (id) => document.getElementById(id);
+        const hiddenSeries = new Set();
+        let current = null;
+
+        function setStatus(message, isError = false) {
+            $("status").textContent = message;
+            $("status").classList.toggle("error", isError);
+            $("status").hidden = false;
+        }
+
+        function svgNode(tag, attributes = {}, text) {
+            const node = document.createElementNS(SVG_NS, tag);
+            for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        function formatValue(value, format) {
+            if (format === "percent") {
+                const pct = value * 100;
+                return `${pct >= 10 || pct === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
+            }
+            return String(Math.round(value * 100) / 100);
+        }
+
+        function niceStep(rough) {
+            const power = 10 ** Math.floor(Math.log10(rough));
+            const fraction = rough / power;
+            return (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10) * power;
+        }
+
+        // Ticks in display units (percent or count), returned in data units.
+        function yTicks(maxValue, format) {
+            const scale = format === "percent" ? 100 : 1;
+            const top = Math.max(maxValue * scale, format === "percent" ? 1 : 1);
+            let step = niceStep(top / 5);
+            if (format !== "percent") step = Math.max(1, Math.round(step));
+            // Leave headroom above the tallest bar for its value label.
+            const ticks = [];
+            for (let t = 0; ticks.length < 2 || ticks[ticks.length - 1] * scale < top * 1.08; t += step) ticks.push(t / scale);
+            return ticks;
+        }
+
+        function categoryColour(data, series, category) {
+            if (data.color_by === "category") return (data.category_colors || {})[category] || series.color;
+            return series.color;
+        }
+
+        function drawChart(data) {
+            const chart = $("chart");
+            chart.replaceChildren();
+            chart.setAttribute("aria-label", data.title || "Bar chart");
+            const { categories, value_format: format } = data;
+            const visible = data.series.filter((s) => !hiddenSeries.has(s.label));
+
+            const longest = Math.max(0, ...categories.map((c) => String(c).length));
+            const rotate = longest > 6 || categories.length > 12;
+            const width = Math.max(720, categories.length * Math.max(56, visible.length * 22));
+            const left = 70, right = 20, top = 24;
+            // Labels tilted 35° rise about 0.6 × their length (≈7px per character).
+            const bottom = (rotate ? Math.min(longest, 34) * 4.2 + 26 : 34) + 30;
+            const plotH = 340;
+            const height = top + plotH + bottom;
+            chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+            const plotW = width - left - right;
+
+            const maxVisible = Math.max(0, ...visible.flatMap((s) => s.values));
+            const ticks = yTicks(maxVisible || data.value_max || 0, format);
+            const yMax = ticks[ticks.length - 1] || 1;
+            const y = (v) => top + plotH - (v / yMax) * plotH;
+
+            ticks.forEach((t) => {
+                chart.appendChild(svgNode("line", { x1: left, x2: left + plotW, y1: y(t), y2: y(t), stroke: "var(--grid)" }));
+                chart.appendChild(svgNode("text", {
+                    x: left - 8, y: y(t), "text-anchor": "end", "dominant-baseline": "middle",
+                    "font-size": 12, fill: "var(--muted)",
+                }, formatValue(t, format)));
+            });
+            chart.appendChild(svgNode("line", { x1: left, x2: left + plotW, y1: y(0), y2: y(0), stroke: "var(--axis)" }));
+
+            const band = plotW / Math.max(categories.length, 1);
+            const groupW = Math.min(band * 0.8, Math.max(visible.length, 1) * 90);
+            const barW = visible.length ? groupW / visible.length : 0;
+
+            categories.forEach((category, ci) => {
+                const x0 = left + band * ci + (band - groupW) / 2;
+                const cx = left + band * ci + band / 2;
+                visible.forEach((series, si) => {
+                    const index = data.categories.indexOf(category);
+                    const value = series.values[index] || 0;
+                    const count = series.counts ? series.counts[index] : undefined;
+                    const x = x0 + barW * si;
+                    const h = y(0) - y(value);
+                    const rect = svgNode("rect", {
+                        x: x + 1, y: y(value), width: Math.max(barW - 2, 1), height: Math.max(h, 0),
+                        rx: 2, fill: categoryColour(data, series, category),
+                    });
+                    const countText = count !== undefined ? ` (${count} ${data.count_label || ""})`.replace(/ \)$/, ")") : "";
+                    rect.appendChild(svgNode("title", {}, `${series.label}\n${category}: ${formatValue(value, format)}${format === "percent" ? countText : ""}`));
+                    chart.appendChild(rect);
+                    if (value > 0 && barW >= 20) {
+                        chart.appendChild(svgNode("text", {
+                            x: x + barW / 2, y: y(value) - 5, "text-anchor": "middle",
+                            "font-size": barW >= 34 ? 12 : 10, fill: "var(--muted)",
+                        }, formatValue(value, format)));
+                    }
+                });
+                const labelY = y(0) + 16;
+                const label = svgNode("text", rotate
+                    ? { x: cx, y: labelY, "text-anchor": "end", transform: `rotate(-35 ${cx} ${labelY})`, "font-size": 13, fill: "currentColor" }
+                    : { x: cx, y: labelY + 4, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: "currentColor" },
+                    category);
+                chart.appendChild(label);
+            });
+
+            chart.appendChild(svgNode("text", {
+                x: left + plotW / 2, y: height - 8, "text-anchor": "middle", "font-size": 13, fill: "var(--muted)",
+            }, data.x_label || ""));
+            const yLabelX = 16, yLabelY = top + plotH / 2;
+            chart.appendChild(svgNode("text", {
+                x: yLabelX, y: yLabelY, "text-anchor": "middle", transform: `rotate(-90 ${yLabelX} ${yLabelY})`,
+                "font-size": 13, fill: "var(--muted)",
+            }, data.y_label || ""));
+        }
+
+        function legendEntry(tag, colour, labelText, metaText) {
+            const item = document.createElement(tag);
+            item.className = "legend-item";
+            const swatch = document.createElement("span");
+            swatch.className = "swatch";
+            swatch.style.background = colour;
+            const text = document.createElement("div");
+            const label = document.createElement("div");
+            label.className = "legend-label";
+            label.textContent = labelText;
+            text.appendChild(label);
+            if (metaText) {
+                const meta = document.createElement("div");
+                meta.className = "legend-meta";
+                meta.textContent = metaText;
+                text.appendChild(meta);
+            }
+            item.append(swatch, text);
+            return item;
+        }
+
+        function drawLegend(data) {
+            const legend = $("legend");
+            legend.replaceChildren();
+            if (data.color_by === "category") {
+                // One group: bars are coloured by category, so the legend names the group.
+                const series = data.series[0];
+                $("legend-title").textContent = data.series_label || "Series";
+                legend.appendChild(legendEntry("div", "var(--muted)", series.label, `${series.total} ${data.count_label || ""}`));
+                return;
+            }
+            $("legend-title").textContent = data.series_label || "Series";
+            data.series.forEach((series) => {
+                const item = legendEntry("button", series.color, series.label, `${series.total} ${data.count_label || ""}`);
+                item.type = "button";
+                item.setAttribute("aria-pressed", String(!hiddenSeries.has(series.label)));
+                item.addEventListener("click", () => {
+                    if (hiddenSeries.has(series.label)) hiddenSeries.delete(series.label);
+                    else hiddenSeries.add(series.label);
+                    render(current);
+                });
+                legend.appendChild(item);
+            });
+        }
+
+        function render(data) {
+            current = data;
+            $("title").textContent = data.title || "";
+            $("settings").textContent = (data.settings || []).join(" · ");
+            const notes = $("notes");
+            notes.replaceChildren(...(data.notes || []).map((note) => {
+                const li = document.createElement("li");
+                li.textContent = note;
+                return li;
+            }));
+            notes.hidden = !(data.notes || []).length;
+            drawLegend(data);
+            drawChart(data);
+            $("status").hidden = true;
+            $("content").hidden = false;
+        }
+
+        const app = new App({ name: "CRIM Bar Chart", version: "1.0.0" });
+        app.ontoolinput = () => setStatus("Preparing chart…");
+        app.ontoolresult = (result) => {
+            const data = result.structuredContent;
+            if (data && Array.isArray(data.series) && Array.isArray(data.categories)) {
+                hiddenSeries.clear();
+                render(data);
+            } else {
+                setStatus("This result has no chart data.", true);
+            }
+        };
+        app.onerror = (error) => setStatus(`Error: ${error.message || error}`, true);
+        await app.connect();
+        setStatus("Connected. Waiting for chart data…");
+    </script>
+</body>
+</html>

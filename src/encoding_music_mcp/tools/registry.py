@@ -25,6 +25,7 @@ from .play_excerpt import load_audio_resource, play_excerpt
 from .uploads import register_mei_file_from_path
 from .performance import limit_analysis_concurrency, performant_analysis_tool
 from .output_schemas import (
+    CADENCE_BAR_CHART_OUTPUT_SCHEMA,
     CADENCE_RADAR_OUTPUT_SCHEMA,
     LOAD_AUDIO_RESOURCE_OUTPUT_SCHEMA,
     MELODIC_NGRAM_HEATMAP_OUTPUT_SCHEMA,
@@ -40,6 +41,7 @@ from .visualisation.weighted_note_distribution import plot_weighted_note_distrib
 from .visualisation.melodic_ngram_heatmap import plot_melodic_ngram_heatmap
 from .visualisation.sonority_ngram_progress import plot_sonority_ngram_progress
 from .visualisation.cadence_radar import plot_cadence_radar
+from .visualisation.cadence_bar_chart import plot_cadence_bar_chart
 from .conversation_report import ConversationReport
 from .report_replay import replay_report
 from .decorators import expose_session_id
@@ -86,6 +88,10 @@ mcp.tool(
     app=AppConfig(resource_uri="ui://charts/radar.html"),
     output_schema=CADENCE_RADAR_OUTPUT_SCHEMA,
 )(expose_session_id(limit_analysis_concurrency(plot_cadence_radar)))
+mcp.tool(
+    app=AppConfig(resource_uri="ui://charts/bar.html"),
+    output_schema=CADENCE_BAR_CHART_OUTPUT_SCHEMA,
+)(expose_session_id(limit_analysis_concurrency(plot_cadence_bar_chart)))
 mcp.tool()(expose_session_id(performant_analysis_tool(get_first_occur_melodic_ngrams)))
 mcp.tool(output_schema=LOAD_AUDIO_RESOURCE_OUTPUT_SCHEMA)(
     expose_session_id(load_audio_resource)

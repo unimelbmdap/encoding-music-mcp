@@ -24,6 +24,7 @@ def test_tool_schemas_survive_mcp_protocol_listing():
         "plot_melodic_ngram_heatmap",
         "plot_sonority_ngram_progress",
         "plot_cadence_radar",
+        "plot_cadence_bar_chart",
         "play_excerpt",
         "load_audio_resource",
     }
@@ -81,6 +82,11 @@ def test_tool_schemas_survive_mcp_protocol_listing():
             "plot_cadence_radar",
             {"filename": "Morley_1595_12_Flora_wilt_thou.mei"},
             "series",
+        ),
+        (
+            "plot_cadence_bar_chart",
+            {"filename": "Morley_1595_12_Flora_wilt_thou.mei"},
+            "category_colors",
         ),
     ],
 )

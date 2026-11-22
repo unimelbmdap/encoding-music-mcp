@@ -7,9 +7,11 @@ import pytest
 
 from src.encoding_music_mcp.tools.helpers import get_mei_filepath
 from src.encoding_music_mcp.tools.intervals import _load_crim_score
+from src.encoding_music_mcp.tools.visualisation._cadence_common import (
+    GROUP_BY_OPTIONS,
+)
 from src.encoding_music_mcp.tools.visualisation.cadence_radar import (
     CADENCE_TONE_ORDER_NAMES,
-    GROUP_BY_OPTIONS,
     plot_cadence_radar,
 )
 
@@ -95,8 +97,12 @@ def test_group_by_final_labels():
 
 
 def test_untoned_cadences_are_reported():
+    # Flora's one untoned row has no cadence type either, so it is reported
+    # as unclassified rather than as evaded or abandoned.
     payload = _payload(filename=FLORA)
-    assert any("no tone" in note for note in payload["notes"])
+    assert payload["notes"] == [
+        "1 cadence has no cadence type (CRIM could not classify it) and is not shown"
+    ]
 
 
 @pytest.mark.parametrize(

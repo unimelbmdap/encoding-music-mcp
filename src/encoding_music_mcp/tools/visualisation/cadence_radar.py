@@ -7,6 +7,13 @@ from typing import Any
 from fastmcp.tools import ToolResult
 from mcp.types import TextContent
 
+from ._cadence_common import (
+    GROUP_BY_OPTIONS,
+    GROUP_LABELS,
+    cadence_exclusion_notes,
+    group_label,
+    piece_cadences,
+)
 from ._crim_chart_common import (
     chart_title_label,
     crim_colours,
@@ -23,23 +30,6 @@ __all__ = ["plot_cadence_radar"]
 # the docstring works without importing CRIM; a test checks they stay in sync.
 CADENCE_TONE_ORDER_NAMES = ("Diatonic", "Fifths", "Thirds", "Chromatic")
 
-# Polygon groupings: CRIM's `groupby_column` choices ('Title', 'Composer'),
-# plus the piece's final from `cadences(include_final=True)`.
-GROUP_BY_OPTIONS = ("title", "composer", "final")
-_GROUP_LABELS = {"title": "Pieces", "composer": "Composers", "final": "Finals"}
-
-
-def _piece_cadences(score: Any, include_final: bool) -> Any:
-    """Return CRIM's cadence table for one piece, or raise a readable error."""
-    try:
-        return score.piece.cadences(include_final=include_final)
-    except (ValueError, KeyError) as error:
-        raise ValueError(
-            f"Cadence detection is not supported for {score.filename}. "
-            "It is designed for Renaissance vocal polyphony. "
-            f"CRIM reported: {error}"
-        ) from error
-
 
 def _build_cadence_radar_payload(
     filename: str | None,
@@ -48,6 +38,7 @@ def _build_cadence_radar_payload(
     group_by: str,
     limit_to_active: bool,
 ) -> dict[str, Any]:
+    import pandas as pd
     from crim_intervals.sorting_lists import cadence_tone_orders
 
     order_name, order = resolve_named_order(
@@ -61,27 +52,16 @@ def _build_cadence_radar_payload(
     group_files: dict[str, list[str]] = {}
     tones_seen: list[str] = []
     notes: list[str] = []
-    total_cadences = 0
+    tables = []
 
     for score in scores:
-        cadences = _piece_cadences(score, include_final=group_by == "final")
-        total_cadences += len(cadences)
+        cadences = piece_cadences(score, include_final=group_by == "final")
+        tables.append(cadences)
         toned = cadences.dropna(subset=["Tone"])
         if toned.empty:
             notes.append(f"{score.filename}: no cadences with a tone")
             continue
-        if group_by == "composer":
-            label = score.composer or "Unknown composer"
-        elif group_by == "final":
-            from crim_intervals.sorting_lists import extract_letter
-
-            # cadences() reports the final with its octave (e.g. 'G4');
-            # CRIM's charts group finals by pitch class, so drop the octave.
-            final = toned["Final"].iloc[0] if "Final" in toned.columns else None
-            final = extract_letter(final, include_rests=False) if final else None
-            label = f"Final {final}" if final else "Final unknown"
-        else:
-            label = score.title
+        label = group_label(score, group_by, cadences)
         group = counts.setdefault(label, {})
         group_files.setdefault(label, []).append(score.filename)
         for tone in toned["Tone"].astype(str):
@@ -122,7 +102,9 @@ def _build_cadence_radar_payload(
         )
 
     label = chart_title_label(scores)
-    untoned = total_cadences - toned_cadences
+    notes += cadence_exclusion_notes(
+        pd.concat(tables), require_type=False, require_tone=True
+    )
     return {
         "chart": "radar",
         "title": f"Cadence Tones in {label}",
@@ -137,16 +119,7 @@ def _build_cadence_radar_payload(
                 f"{len(scores)} pieces" if len(scores) > 1 else None,
             ]
         ),
-        "notes": notes
-        + (
-            [
-                f"{untoned} cadence{' has' if untoned == 1 else 's have'} no tone "
-                "(evaded or abandoned) and "
-                f"{'is' if untoned == 1 else 'are'} not shown"
-            ]
-            if untoned
-            else []
-        ),
+        "notes": notes,
         "filename": scores[0].filename,
         "filenames": [score.filename for score in scores],
         "score_count": len(scores),
@@ -161,7 +134,7 @@ def _build_cadence_radar_payload(
         "radial_max": radial_max,
         "value_format": "percent",
         "count_label": "cadences",
-        "series_label": _GROUP_LABELS[group_by],
+        "series_label": GROUP_LABELS[group_by],
         "series": series,
     }
 
@@ -194,8 +167,8 @@ def plot_cadence_radar(
     for Renaissance vocal polyphony, such as the Morley canzonets). Each spoke
     is a cadence tone, and each polygon shows what percentage of a group's
     cadences fall on each tone, as in CRIM's ``visualizations.cadence_radar``.
-    Evaded and abandoned cadences have no tone, so they are left out (the
-    result says how many).
+    Cadences with no tone (unclassified, or evaded or abandoned without a
+    goal tone) are left out, and the result says how many.
 
     Args:
         filename: One MEI file.

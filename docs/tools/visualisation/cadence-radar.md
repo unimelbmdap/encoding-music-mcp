@@ -43,7 +43,12 @@ Cadences are counted within each group before percentages are taken:
 
 ### Cadences without a tone
 
-Evaded and abandoned cadences have no tone, so they cannot appear on the chart. The result's `notes` say how many were left out.
+A cadence row without a tone cannot appear on the chart. There are two kinds:
+
+- **Unclassified:** CRIM found a cadence but could not give it a type, so it has no tone either.
+- **Evaded or abandoned:** the cadence has a type but never reaches a goal tone. In many pieces, evaded cadences do have a tone and are counted.
+
+The result's `notes` say how many of each were left out.
 
 ## Return Value
 
@@ -55,7 +60,7 @@ Evaded and abandoned cadences have no tone, so they cannot appear on the chart. 
     "chart": "radar",
     "title": "Cadence Tones in Corpus",
     "settings": ["18 cadences", "tone order: Fifths", "2 pieces"],
-    "notes": ["1 cadence has no tone (evaded or abandoned) and is not shown"],
+    "notes": ["1 cadence has no cadence type (CRIM could not classify it) and is not shown"],
     "filenames": ["Morley_1595_12_Flora_wilt_thou.mei", "Morley_1595_01_Go_ye_my_canzonettes.mei"],
     "tone_ordering": "fifths",
     "group_by": "title",
@@ -94,4 +99,5 @@ In the viewer, click a legend entry to hide or show that polygon, and hover over
 ## Related Tools
 
 - [get_cadences](../intervals/cadences.md): the cadence table behind this chart
+- [Cadence Bar Chart](cadence-bar-chart.md): the same cadences as bars, by type or by tone
 - [Weighted Note Distribution](weighted-note-distribution.md): a radar of pitch classes by duration

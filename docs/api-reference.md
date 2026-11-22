@@ -26,6 +26,7 @@ Complete reference for all encoding-music-mcp tools.
 | `plot_melodic_ngram_heatmap` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, kind: str = "d", entries: bool = False, top_n: int = 2, combine_unisons: bool \| None = None, compound: bool = False` | Melodic n-gram heatmap payload | [Docs](tools/visualisation/melodic-ngram-heatmap.md) |
 | `plot_sonority_ngram_progress` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, compound: bool = True, sort: bool = False, minimum_beat_strength: float = 0.0` | Sonority n-gram progress payload | [Docs](tools/visualisation/sonority-ngram-progress.md) |
 | `plot_cadence_radar` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "diatonic", group_by: str = "title", limit_to_active: bool = True` | Radar chart payload | [Docs](tools/visualisation/cadence-radar.md) |
+| `plot_cadence_bar_chart` | `filename: str | None = None, filenames: list[str] | None = None, by: str = "type", percent: bool = True, group_by: str = "title", tone_ordering: str | list[str] = "diatonic"` | Bar chart payload | [Docs](tools/visualisation/cadence-bar-chart.md) |
 | `play_excerpt` | `filename: str | None = None, start_q: float = 0.0, end_q: float = None, bpm: int = 60` | Audio player payload | [Docs](tools/play-excerpt.md) |
 | `load_audio_resource` | `resource_uri: str` | Base64 audio payload | [Docs](tools/play-excerpt.md#load_audio_resource) |
 | `get_conversation_report` | `session_id: str` | Attached JSONL conversation report | [Docs](tools/conversation-report.md) |
@@ -594,6 +595,61 @@ Plot the share of cadences on each tone as a radar chart, for one or more scores
     Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
 
 [Full Documentation ->](tools/visualisation/cadence-radar.md)
+
+### plot_cadence_bar_chart(filename=None, filenames=None, by="type", percent=True, group_by="title", tone_ordering="diatonic")
+
+Plot a grouped bar chart of cadence types or cadence tones, for one or more scores. Built on CRIM's `ImportedPiece.cadences()` and modelled on `visualizations.cadence_bar_chart`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames to compare
+- `by` (str, optional): `"type"` (in `sorting_lists.cadence_type_order`) or `"tone"` (default: `"type"`)
+- `percent` (bool, optional): Percent of each group's cadences, or counts when `False` (default: `True`)
+- `group_by` (str, optional): `"title"`, `"composer"` or `"final"` (default: `"title"`)
+- `tone_ordering` (str | list[str], optional): For `by="tone"`: `"diatonic"`, `"fifths"`, `"thirds"`, `"chromatic"` (from `sorting_lists.cadence_tone_orders`) or a custom list (default: `"diatonic"`)
+
+**Returns**:
+```python
+{
+    "chart": "bar",
+    "title": str,
+    "settings": list[str],
+    "notes": list[str],
+    "filename": str,
+    "filenames": list[str],
+    "score_count": int,
+    "scores": list[dict[str, Any]],
+    "by": "type" | "tone",
+    "percent": bool,
+    "group_by": str,
+    "tone_ordering": str,
+    "layout": "grouped",
+    "categories": list[str],
+    "x_label": str,
+    "y_label": str,
+    "value_format": "percent" | "count",
+    "value_max": float,
+    "count_label": "cadences",
+    "series_label": str,
+    "color_by": "series" | "category",
+    "category_colors": dict[str, str],
+    "series": [
+        {
+            "label": str,
+            "color": str,
+            "values": list[float],
+            "counts": list[int],
+            "total": int,
+            "filenames": list[str],
+        }
+    ],
+}
+```
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/cadence-bar-chart.md)
 
 ## Playback Tools
 

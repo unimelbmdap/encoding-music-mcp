@@ -47,6 +47,23 @@ def radar_chart_viewer() -> str:
 
 
 @mcp.resource(
+    "ui://charts/bar.html",
+    name="Bar Chart Viewer",
+    description="Grouped bar chart of ordered categories, one colour per group",
+    app=AppConfig(
+        csp=ResourceCSP(
+            resource_domains=[
+                "https://unpkg.com",
+            ],
+        ),
+    ),
+)
+def bar_chart_viewer() -> str:
+    """Return the HTML template for the generic bar chart app."""
+    return (_chart_templates_dir / "bar.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
     "ui://notation/view.html",
     name="Notation Viewer",
     description="Interactive sheet music viewer powered by Verovio",
