@@ -245,7 +245,7 @@ Resolve analysis locations or spans to MEI note IDs for notation highlighting.
 - `filename` (str): MEI filename
 - `spans` (list[dict]): Locations from analysis output. Each span may provide
   `start_measure`/`start_beat`, `start_q`, or `start_offset`; optional
-  `staff`, `part`, `column`, or `voice_pair`; optional `duration`, `end_q`,
+  `staff`, `part`, or `column`; optional `duration`, `end_q`,
   `end_offset`, or `note_count`.
 
 **Returns**:

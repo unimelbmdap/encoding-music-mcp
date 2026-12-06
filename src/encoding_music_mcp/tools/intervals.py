@@ -92,7 +92,7 @@ def _build_note_event_lookup(
 
 
 def _normalise_part_labels(value: Any) -> list[str]:
-    """Convert a staff/part/voice-pair field into CRIM part labels."""
+    """Convert a staff/part/column field into a list of CRIM part labels."""
     if value is None:
         return []
     if isinstance(value, (list, tuple, set)):
@@ -102,16 +102,7 @@ def _normalise_part_labels(value: Any) -> list[str]:
         return labels
 
     text = str(value).strip()
-    if not text:
-        return []
-    for separator in ("::", "-", ",", "/"):
-        if separator in text:
-            return [
-                label
-                for chunk in text.split(separator)
-                for label in _normalise_part_labels(chunk)
-            ]
-    return [text]
+    return [text] if text else []
 
 
 def _span_location_key(span: dict[str, Any]) -> tuple[float, float, float] | None:
@@ -164,9 +155,7 @@ def _resolve_note_id_spans(
     resolved_spans: list[dict[str, Any]] = []
     for index, span in enumerate(spans):
         requested_parts = _normalise_part_labels(
-            span.get(
-                "column", span.get("staff", span.get("part", span.get("voice_pair")))
-            )
+            span.get("column", span.get("staff", span.get("part")))
         )
         part_labels = requested_parts or list(part_events.keys())
         note_count = span.get("note_count")
@@ -643,8 +632,7 @@ def resolve_note_ids_for_highlight(
     """Resolve analysis locations or spans to MEI note IDs for highlighting.
 
     This helper decouples note-ID retrieval from any one analysis tool. A span
-    can come from melodic n-grams, harmonic intervals, cadence rows, or
-    visualisation payloads.
+    can come from melodic n-grams, cadence rows, or visualisation payloads.
 
     Inputs:
         filename: Name of the MEI file, for example ``"Bach_BWV_0772.mei"``.
@@ -656,9 +644,9 @@ def resolve_note_ids_for_highlight(
 
             Optional fields narrow or widen the result:
 
-            - ``staff``, ``part``, ``column``, or ``voice_pair`` restricts
-              matching to one or more CRIM part labels. Voice pairs such as
-              ``"1,2"`` match both parts.
+            - ``staff``, ``part``, or ``column`` restricts matching to one
+              CRIM part label (or a list of labels). Omit it to match all
+              parts.
             - ``duration``, ``end_q``, or ``end_offset`` returns note IDs whose
               onsets fall inside a span.
             - ``note_count`` returns a fixed number of consecutive note events
