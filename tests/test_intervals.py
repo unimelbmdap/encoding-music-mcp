@@ -283,19 +283,6 @@ def test_resolve_note_ids_for_highlight_supports_melodic_ngram_span():
     assert resolved["matched_parts"] == [match["column"]]
 
 
-def test_resolve_note_ids_for_highlight_supports_harmonic_location():
-    """Test generic note-ID resolution for a harmonic/cadence style location."""
-    result = resolve_note_ids_for_highlight(
-        "Bach_BWV_0772.mei",
-        [{"start_measure": 1.0, "start_beat": 3.5, "voice_pair": "1,2"}],
-    )
-
-    resolved = result["spans"][0]
-    assert resolved["matched_parts"] == ["1", "2"]
-    assert len(resolved["note_ids"]) == 2
-    assert all(isinstance(note_id, str) for note_id in resolved["note_ids"])
-
-
 def test_resolve_note_ids_for_highlight_inherits_score_ppq():
     """Test score-level ppq inheritance for cadence beat resolution."""
     result = resolve_note_ids_for_highlight(
@@ -412,7 +399,9 @@ def test_get_first_occur_melodic_ngrams_custom_options():
     assert result["kind"] == "q"
     assert result["combine_unisons"] is False
     assert result["compound"] is True
-    assert len(result["patterns"]) > 0, "Custom configuration should still return patterns"
+    assert len(result["patterns"]) > 0, (
+        "Custom configuration should still return patterns"
+    )
 
 
 def test_intervals_invalid_file():

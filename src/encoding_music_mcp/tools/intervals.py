@@ -3,8 +3,6 @@
 from pathlib import Path
 from typing import Any
 
-from crim_intervals.main_objs import importScore
-
 from .helpers import get_mei_filepath
 
 __all__ = [
@@ -18,6 +16,17 @@ __all__ = [
     "get_first_occur_melodic_ngrams",
     "get_cadences",
 ]
+
+
+def _load_crim_score(filepath: Path) -> Any:
+    """Load a score without importing CRIM during MCP server bootstrap."""
+    from crim_intervals.main_objs import importScore
+
+    piece = importScore(str(filepath))
+    if piece is None:
+        raise FileNotFoundError(f"Could not load MEI file: {filepath}")
+    return piece
+
 
 def _note_ids_from_m21_obj(obj: Any) -> list[str]:
     """Return MEI xml:id values carried by a music21 note/chord object.
@@ -83,7 +92,7 @@ def _build_note_event_lookup(
 
 
 def _normalise_part_labels(value: Any) -> list[str]:
-    """Convert a staff/part/voice-pair field into CRIM part labels."""
+    """Convert a staff/part/column field into a list of CRIM part labels."""
     if value is None:
         return []
     if isinstance(value, (list, tuple, set)):
@@ -93,16 +102,7 @@ def _normalise_part_labels(value: Any) -> list[str]:
         return labels
 
     text = str(value).strip()
-    if not text:
-        return []
-    for separator in ("::", "-", ",", "/"):
-        if separator in text:
-            return [
-                label
-                for chunk in text.split(separator)
-                for label in _normalise_part_labels(chunk)
-            ]
-    return [text]
+    return [text] if text else []
 
 
 def _span_location_key(span: dict[str, Any]) -> tuple[float, float, float] | None:
@@ -137,10 +137,9 @@ def _event_starts_in_span(
         return round(event_offset, 5) < round(float(end_q), 5)
 
     if "start_measure" in span and "start_beat" in span:
-        return (
-            round(float(event["measure"]), 5) == round(float(span["start_measure"]), 5)
-            and round(float(event["beat"]), 5) == round(float(span["start_beat"]), 5)
-        )
+        return round(float(event["measure"]), 5) == round(
+            float(span["start_measure"]), 5
+        ) and round(float(event["beat"]), 5) == round(float(span["start_beat"]), 5)
 
     return False
 
@@ -156,7 +155,7 @@ def _resolve_note_id_spans(
     resolved_spans: list[dict[str, Any]] = []
     for index, span in enumerate(spans):
         requested_parts = _normalise_part_labels(
-            span.get("column", span.get("staff", span.get("part", span.get("voice_pair"))))
+            span.get("column", span.get("staff", span.get("part")))
         )
         part_labels = requested_parts or list(part_events.keys())
         note_count = span.get("note_count")
@@ -232,9 +231,7 @@ def _build_note_id_matches(
     filepath: Path, mel_ngrams: Any, n: int
 ) -> list[dict[str, Any]]:
     """Build structured note-id spans for each melodic n-gram match."""
-    piece = importScore(str(filepath))
-    if piece is None:
-        raise FileNotFoundError(f"Could not load MEI file: {filepath}")
+    piece = _load_crim_score(filepath)
 
     matches: list[dict[str, Any]] = []
 
@@ -269,9 +266,7 @@ def _build_note_id_matches(
     part_events = _build_part_note_events(piece)
     events_by_part_and_note_id = {
         part_label: {
-            note_id: event
-            for event in events
-            for note_id in event["note_ids"]
+            note_id: event for event in events for note_id in event["note_ids"]
         }
         for part_label, events in part_events.items()
     }
@@ -283,7 +278,11 @@ def _build_note_id_matches(
         duration = 0.0
         if note_ids:
             event_by_note_id = events_by_part_and_note_id.get(match["column"], {})
-            span_events = [event_by_note_id[note_id] for note_id in note_ids if note_id in event_by_note_id]
+            span_events = [
+                event_by_note_id[note_id]
+                for note_id in note_ids
+                if note_id in event_by_note_id
+            ]
             if span_events:
                 first_event = span_events[0]
                 last_event = span_events[-1]
@@ -332,9 +331,7 @@ def _load_melodic_ngram_dataframe(
     compound: bool = False,
 ) -> Any:
     """Load and normalise a melodic n-gram dataframe."""
-    piece = importScore(str(filepath))
-    if piece is None:
-        raise FileNotFoundError(f"Could not load MEI file: {filepath}")
+    piece = _load_crim_score(filepath)
 
     if combine_unisons is None:
         mel = piece.melodic(kind=kind, end=False)
@@ -397,7 +394,9 @@ def _count_patterns(mel_ngrams: Any) -> list[dict[str, Any]]:
 
     for row in mel_ngrams.index:
         for column in mel_ngrams.columns:
-            pattern_values, pattern_string = _normalise_pattern(mel_ngrams.loc[row, column])
+            pattern_values, pattern_string = _normalise_pattern(
+                mel_ngrams.loc[row, column]
+            )
             if not pattern_string:
                 continue
 
@@ -417,9 +416,7 @@ def _count_patterns(mel_ngrams: Any) -> list[dict[str, Any]]:
 
 def _load_piece_with_details(filepath: Path) -> tuple[Any, Any]:
     """Load a score and its detailed note dataframe."""
-    piece = importScore(str(filepath))
-    if piece is None:
-        raise FileNotFoundError(f"Could not load MEI file: {filepath}")
+    piece = _load_crim_score(filepath)
     nr = piece.notes()
     nr = piece.numberParts(nr)
     nr = piece.detailIndex(nr)
@@ -550,7 +547,9 @@ def get_melodic_ngrams(
         - filename: The input filename
     """
     filepath = get_mei_filepath(filename)
-    mel_ngrams = _load_melodic_ngram_dataframe(filepath, n=n, kind=kind, entries=entries)
+    mel_ngrams = _load_melodic_ngram_dataframe(
+        filepath, n=n, kind=kind, entries=entries
+    )
     mel_ngrams_as_strings = mel_ngrams.map(_pattern_to_string)
 
     result = {
@@ -565,7 +564,9 @@ def get_melodic_ngrams(
     }
 
     if include_note_ids:
-        result["melodic_ngram_note_ids"] = _build_note_id_matches(filepath, mel_ngrams, n)
+        result["melodic_ngram_note_ids"] = _build_note_id_matches(
+            filepath, mel_ngrams, n
+        )
 
     return result
 
@@ -631,8 +632,7 @@ def resolve_note_ids_for_highlight(
     """Resolve analysis locations or spans to MEI note IDs for highlighting.
 
     This helper decouples note-ID retrieval from any one analysis tool. A span
-    can come from melodic n-grams, harmonic intervals, cadence rows, or
-    visualisation payloads.
+    can come from melodic n-grams, cadence rows, or visualisation payloads.
 
     Inputs:
         filename: Name of the MEI file, for example ``"Bach_BWV_0772.mei"``.
@@ -644,9 +644,9 @@ def resolve_note_ids_for_highlight(
 
             Optional fields narrow or widen the result:
 
-            - ``staff``, ``part``, ``column``, or ``voice_pair`` restricts
-              matching to one or more CRIM part labels. Voice pairs such as
-              ``"1,2"`` match both parts.
+            - ``staff``, ``part``, or ``column`` restricts matching to one
+              CRIM part label (or a list of labels). Omit it to match all
+              parts.
             - ``duration``, ``end_q``, or ``end_offset`` returns note IDs whose
               onsets fall inside a span.
             - ``note_count`` returns a fixed number of consecutive note events
@@ -663,9 +663,7 @@ def resolve_note_ids_for_highlight(
             - note_ids: MEI ``xml:id`` values for notes matched by the span.
     """
     filepath = get_mei_filepath(filename)
-    piece = importScore(str(filepath))
-    if piece is None:
-        raise FileNotFoundError(f"Could not load MEI file: {filepath}")
+    piece = _load_crim_score(filepath)
 
     return {
         "filename": filename,
@@ -822,7 +820,11 @@ def get_first_occur_melodic_ngrams(
         )
 
     pattern_records.sort(
-        key=lambda record: (record["start_q"], str(record["column"]), record["pattern_string"])
+        key=lambda record: (
+            record["start_q"],
+            str(record["column"]),
+            record["pattern_string"],
+        )
     )
 
     return {
@@ -851,9 +853,7 @@ def get_cadences(filename: str) -> dict[str, Any]:
         - filename: The input filename
     """
     filepath = get_mei_filepath(filename)
-    piece = importScore(str(filepath))
-    if piece is None:
-        raise FileNotFoundError(f"Could not load MEI file: {filepath}")
+    piece = _load_crim_score(filepath)
 
     try:
         cads = piece.cadences()

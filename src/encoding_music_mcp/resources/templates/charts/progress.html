@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Progress Chart</title>
+    <!--
+        Generic progress viewer for CRIM chart tools (ui://charts/progress.html).
+        Dots on a 0–1 progress axis against ordered categories, one panel per piece.
+        Payload: title, settings[], notes[], x_label, y_label,
+        categories[] (bottom to top), group_label,
+        groups[{label, color, count, section?, shape? ("circle" | "diamond")}],
+        x_ticks?[{x, label}] (replace the default 0–100% ticks, e.g. for sections),
+        marker_size ("large" | "medium" | "small"),
+        panels[{id, label, categories?, y_label?,
+                points[{x, y, group, tooltip, size?}]}].
+        A point's optional size (0–1) scales its dot.
+    -->
+    <style>
+        :root {
+            --bg: #f7f8fa;
+            --panel: #ffffff;
+            --fg: #1c2230;
+            --muted: #5d6679;
+            --grid: rgba(60, 72, 96, 0.14);
+            --axis: rgba(60, 72, 96, 0.5);
+            --band: rgba(60, 72, 96, 0.035);
+            --rule: #dfe3ea;
+            --error: #b42318;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #13171e;
+                --panel: #1b212b;
+                --fg: #e7eaf0;
+                --muted: #a0a9ba;
+                --grid: rgba(200, 210, 230, 0.13);
+                --axis: rgba(200, 210, 230, 0.45);
+                --band: rgba(200, 210, 230, 0.04);
+                --rule: #2d3544;
+                --error: #ff8a80;
+            }
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        }
+        body { padding: 12px; }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--rule);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        h1 { margin: 0; font-size: 1.35rem; line-height: 1.25; }
+        .settings { margin-top: 6px; color: var(--muted); font-size: 0.9rem; }
+        .notes { margin: 8px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.85rem; }
+        #status { color: var(--muted); font-size: 0.95rem; }
+        #status.error { color: var(--error); }
+        #status[hidden], #content[hidden] { display: none; }
+        .legend { margin-top: 14px; }
+        .legend h2 { margin: 0 0 8px; font-size: 0.95rem; }
+        .legend-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 10px;
+            border: 1px solid var(--rule);
+            border-radius: 999px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+        .legend-item[aria-pressed="false"] { opacity: 0.4; }
+        .legend-item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+        .swatch { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+        .legend-meta { color: var(--muted); }
+        .legend-section { flex-basis: 100%; margin-top: 4px; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+        .legend-section:first-child { margin-top: 0; }
+        .chart-wrap { margin-top: 12px; overflow-x: auto; }
+        svg { display: block; width: 100%; min-width: 520px; height: auto; color: var(--fg); }
+    </style>
+</head>
+<body>
+    <main class="panel">
+        <div id="status">Waiting for chart data…</div>
+        <div id="content" hidden>
+            <h1 id="title"></h1>
+            <div id="settings" class="settings"></div>
+            <ul id="notes" class="notes" hidden></ul>
+            <section class="legend">
+                <h2 id="legend-title"></h2>
+                <div id="legend" class="legend-list"></div>
+            </section>
+            <div class="chart-wrap"><svg id="chart" role="img"></svg></div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { App } from "https://unpkg.com/@modelcontextprotocol/ext-apps@0.4.0/app-with-deps";
+
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        const $ = (id) => document.getElementById(id);
+        const hiddenGroups = new Set();
+        const RADIUS = { large: 11, medium: 8, small: 5 };
+        let current = null;
+
+        function setStatus(message, isError = false) {
+            $("status").textContent = message;
+            $("status").classList.toggle("error", isError);
+            $("status").hidden = false;
+        }
+
+        function svgNode(tag, attributes = {}, text) {
+            const node = document.createElementNS(SVG_NS, tag);
+            for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        function drawChart(data) {
+            const chart = $("chart");
+            chart.replaceChildren();
+            chart.setAttribute("aria-label", data.title || "Progress chart");
+            const colours = Object.fromEntries((data.groups || []).map((g) => [g.label, g.color]));
+            const shapes = Object.fromEntries((data.groups || []).map((g) => [g.label, g.shape || "circle"]));
+            // Default ticks are progress percentages; x_ticks (e.g. sections) replace them.
+            const xTicks = data.x_ticks || [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: t, label: `${Math.round(t * 100)}%` }));
+            const radius = RADIUS[data.marker_size] || RADIUS.medium;
+            const minRowH = Math.max(radius * 2 + 12, 26);
+            // Like CRIM's fixed figure height: a few rows spread out to fill a panel.
+            const minPlotH = data.panels.length > 1 ? 120 : 240;
+
+            const allCategories = data.panels.flatMap((p) => p.categories || data.categories || []);
+            const longest = Math.max(1, ...allCategories.map((c) => String(c).length));
+            const width = 900, right = 24;
+            const left = Math.min(Math.max(longest * 8.5 + 46, 70), 260);
+            const plotW = width - left - right;
+            const x = (v) => left + ((v + 0.02) / 1.04) * plotW;
+
+            let top = 10;
+            data.panels.forEach((panel, pi) => {
+                const categories = panel.categories || data.categories || [];
+                const yLabel = panel.y_label ?? data.y_label ?? "";
+                if (panel.label) {
+                    chart.appendChild(svgNode("text", {
+                        x: left, y: top + 14, "font-size": 14, "font-weight": 700, fill: "currentColor",
+                    }, panel.label));
+                    top += 24;
+                }
+                const rows = Math.max(categories.length, 1);
+                const rowH = Math.max(minRowH, minPlotH / rows);
+                const plotH = rows * rowH;
+                // row centre, bottom to top in category order
+                const y = (category) => top + plotH - (categories.indexOf(category) + 0.5) * rowH;
+
+                categories.forEach((category, ci) => {
+                    if (ci % 2 === 0) {
+                        chart.appendChild(svgNode("rect", {
+                            x: left, y: top + plotH - (ci + 1) * rowH, width: plotW, height: rowH, fill: "var(--band)",
+                        }));
+                    }
+                    chart.appendChild(svgNode("text", {
+                        x: left - 10, y: y(category), "text-anchor": "end", "dominant-baseline": "middle",
+                        "font-size": 14, "font-weight": 600, fill: "currentColor",
+                    }, category));
+                });
+                xTicks.forEach((t) => {
+                    chart.appendChild(svgNode("line", { x1: x(t.x), x2: x(t.x), y1: top, y2: top + plotH, stroke: "var(--grid)" }));
+                });
+                chart.appendChild(svgNode("line", { x1: left, x2: left + plotW, y1: top + plotH, y2: top + plotH, stroke: "var(--axis)" }));
+                chart.appendChild(svgNode("line", { x1: left, x2: left, y1: top, y2: top + plotH, stroke: "var(--axis)" }));
+                // A panel's own y_label is always shown; the shared one only without panel titles.
+                if (yLabel && (panel.y_label || !panel.label)) {
+                    const cx = 14, cy = top + plotH / 2;
+                    chart.appendChild(svgNode("text", {
+                        x: cx, y: cy, "text-anchor": "middle", transform: `rotate(-90 ${cx} ${cy})`,
+                        "font-size": 13, fill: "var(--muted)",
+                    }, yLabel));
+                }
+
+                panel.points
+                    .filter((p) => !hiddenGroups.has(p.group) && categories.includes(p.y))
+                    .forEach((p) => {
+                        const r = p.size === undefined || p.size === null ? radius : 3 + Math.sqrt(Math.max(p.size, 0)) * radius * 1.4;
+                        const cx = x(p.x), cy = y(p.y);
+                        const style = { fill: colours[p.group] || "var(--muted)", "fill-opacity": 0.85, stroke: "var(--panel)", "stroke-width": 1.5 };
+                        const dot = shapes[p.group] === "diamond"
+                            ? svgNode("path", { d: `M ${cx} ${cy - r * 1.25} L ${cx + r * 1.25} ${cy} L ${cx} ${cy + r * 1.25} L ${cx - r * 1.25} ${cy} Z`, ...style })
+                            : svgNode("circle", { cx, cy, r, ...style });
+                        const where = data.x_ticks ? "" : `\n${Math.round(p.x * 100)}% through`;
+                        dot.appendChild(svgNode("title", {}, `${p.tooltip || p.group}${where}`));
+                        chart.appendChild(dot);
+                    });
+
+                top += plotH;
+                const last = pi === data.panels.length - 1;
+                if (last) {
+                    xTicks.forEach((t) => {
+                        chart.appendChild(svgNode("text", {
+                            x: x(t.x), y: top + 18, "text-anchor": "middle", "font-size": 12, fill: "var(--muted)",
+                        }, t.label));
+                    });
+                    chart.appendChild(svgNode("text", {
+                        x: left + plotW / 2, y: top + 42, "text-anchor": "middle", "font-size": 13, fill: "var(--muted)",
+                    }, data.x_label || "Progress"));
+                    top += 52;
+                } else {
+                    top += 18;
+                }
+            });
+            chart.setAttribute("viewBox", `0 0 ${width} ${top}`);
+        }
+
+        function drawLegend(data) {
+            const legend = $("legend");
+            legend.replaceChildren();
+            $("legend-title").textContent = data.group_label || "Groups";
+            let section = null;
+            (data.groups || []).forEach((group) => {
+                // Groups may come in sections (e.g. voices, then cadence types).
+                if (group.section && group.section !== section) {
+                    section = group.section;
+                    const heading = document.createElement("span");
+                    heading.className = "legend-section";
+                    heading.textContent = section;
+                    legend.appendChild(heading);
+                }
+                const item = document.createElement("button");
+                item.type = "button";
+                item.className = "legend-item";
+                item.setAttribute("aria-pressed", String(!hiddenGroups.has(group.label)));
+                const swatch = document.createElement("span");
+                swatch.className = "swatch";
+                swatch.style.background = group.color;
+                if (group.shape === "diamond") swatch.style.transform = "rotate(45deg) scale(0.85)", swatch.style.borderRadius = "2px";
+                const label = document.createElement("span");
+                label.textContent = group.label;
+                item.append(swatch, label);
+                if (group.count !== undefined) {
+                    const meta = document.createElement("span");
+                    meta.className = "legend-meta";
+                    meta.textContent = String(group.count);
+                    item.appendChild(meta);
+                }
+                item.addEventListener("click", () => {
+                    if (hiddenGroups.has(group.label)) hiddenGroups.delete(group.label);
+                    else hiddenGroups.add(group.label);
+                    render(current);
+                });
+                legend.appendChild(item);
+            });
+        }
+
+        function render(data) {
+            current = data;
+            $("title").textContent = data.title || "";
+            $("settings").textContent = (data.settings || []).join(" · ");
+            const notes = $("notes");
+            notes.replaceChildren(...(data.notes || []).map((note) => {
+                const li = document.createElement("li");
+                li.textContent = note;
+                return li;
+            }));
+            notes.hidden = !(data.notes || []).length;
+            drawLegend(data);
+            drawChart(data);
+            $("status").hidden = true;
+            $("content").hidden = false;
+        }
+
+        const app = new App({ name: "CRIM Progress Chart", version: "1.0.0" });
+        app.ontoolinput = () => setStatus("Preparing chart…");
+        app.ontoolresult = (result) => {
+            const data = result.structuredContent;
+            if (data && Array.isArray(data.panels)) {
+                hiddenGroups.clear();
+                render(data);
+            } else {
+                setStatus("This result has no chart data.", true);
+            }
+        };
+        app.onerror = (error) => setStatus(`Error: ${error.message || error}`, true);
+        await app.connect();
+        setStatus("Connected. Waiting for chart data…");
+    </script>
+</body>
+</html>

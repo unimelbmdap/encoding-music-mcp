@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Radar Chart</title>
+    <!--
+        Generic radar viewer for CRIM chart tools (ui://charts/radar.html).
+        Payload: title, settings[], notes[], categories[], radial_max,
+        value_format ("percent" | "number"), count_label, series_label,
+        series[{label, color, values[], counts[], total}].
+    -->
+    <style>
+        :root {
+            --bg: #f7f8fa;
+            --panel: #ffffff;
+            --fg: #1c2230;
+            --muted: #5d6679;
+            --grid: rgba(60, 72, 96, 0.22);
+            --grid-fill: rgba(60, 72, 96, 0.04);
+            --rule: #dfe3ea;
+            --error: #b42318;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #13171e;
+                --panel: #1b212b;
+                --fg: #e7eaf0;
+                --muted: #a0a9ba;
+                --grid: rgba(200, 210, 230, 0.22);
+                --grid-fill: rgba(200, 210, 230, 0.04);
+                --rule: #2d3544;
+                --error: #ff8a80;
+            }
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        }
+        body { padding: 12px; }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--rule);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        h1 { margin: 0; font-size: 1.35rem; line-height: 1.25; }
+        .settings { margin-top: 6px; color: var(--muted); font-size: 0.9rem; }
+        .notes { margin: 8px 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.85rem; }
+        #status { color: var(--muted); font-size: 0.95rem; }
+        #status.error { color: var(--error); }
+        #status[hidden], #content[hidden] { display: none; }
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.6fr);
+            gap: 16px;
+            margin-top: 14px;
+            align-items: start;
+        }
+        svg { display: block; width: 100%; height: auto; color: var(--fg); }
+        .legend h2 { margin: 0 0 8px; font-size: 0.95rem; }
+        .legend-list { display: flex; flex-direction: column; gap: 8px; }
+        .legend-item {
+            display: grid;
+            grid-template-columns: 14px minmax(0, 1fr);
+            gap: 10px;
+            padding: 8px 10px;
+            border: 1px solid var(--rule);
+            border-radius: 10px;
+            cursor: pointer;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+        }
+        .legend-item[aria-pressed="false"] { opacity: 0.4; }
+        .legend-item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+        .swatch { width: 14px; height: 14px; border-radius: 50%; margin-top: 3px; }
+        .legend-label { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+        .legend-meta { margin-top: 2px; color: var(--muted); font-size: 0.82rem; }
+        @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <main class="panel">
+        <div id="status">Waiting for chart data…</div>
+        <div id="content" hidden>
+            <h1 id="title"></h1>
+            <div id="settings" class="settings"></div>
+            <ul id="notes" class="notes" hidden></ul>
+            <div class="layout">
+                <svg id="chart" role="img"></svg>
+                <aside class="legend">
+                    <h2 id="legend-title"></h2>
+                    <div id="legend" class="legend-list"></div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { App } from "https://unpkg.com/@modelcontextprotocol/ext-apps@0.4.0/app-with-deps";
+
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        const $ = (id) => document.getElementById(id);
+        const hiddenSeries = new Set();
+        let current = null;
+
+        function setStatus(message, isError = false) {
+            $("status").textContent = message;
+            $("status").classList.toggle("error", isError);
+            $("status").hidden = false;
+        }
+
+        function svgNode(tag, attributes = {}) {
+            const node = document.createElementNS(SVG_NS, tag);
+            for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+            return node;
+        }
+
+        function formatValue(value, format) {
+            return format === "percent" ? `${(value * 100).toFixed(1)}%` : String(Math.round(value * 100) / 100);
+        }
+
+        function point(cx, cy, radius, index, count) {
+            const radians = ((360 / count) * index - 90) * (Math.PI / 180);
+            return { x: cx + radius * Math.cos(radians), y: cy + radius * Math.sin(radians) };
+        }
+
+        function drawChart(data) {
+            const chart = $("chart");
+            const { categories, value_format: format } = data;
+            const visible = data.series.filter((s) => !hiddenSeries.has(s.label));
+            const maxValue = Math.max(data.radial_max || 0, 0) || 1;
+            const size = 620, cx = 310, cy = 300, outer = 220, rings = 4;
+            chart.setAttribute("viewBox", `0 0 ${size} ${size - 10}`);
+            chart.setAttribute("aria-label", data.title);
+            chart.replaceChildren();
+            const n = Math.max(categories.length, 3);
+
+            for (let ring = rings; ring >= 1; ring -= 1) {
+                const radius = (outer / rings) * ring;
+                const points = categories.map((_, i) => point(cx, cy, radius, i, n)).map((p) => `${p.x},${p.y}`).join(" ");
+                chart.appendChild(svgNode("polygon", { points, fill: "var(--grid-fill)", stroke: "var(--grid)" }));
+                const tick = svgNode("text", { x: cx + 6, y: cy - radius + 12, "font-size": 11, fill: "var(--muted)" });
+                tick.textContent = formatValue((maxValue / rings) * ring, format);
+                chart.appendChild(tick);
+            }
+
+            categories.forEach((category, i) => {
+                const end = point(cx, cy, outer, i, n);
+                const labelPoint = point(cx, cy, outer + 18, i, n);
+                chart.appendChild(svgNode("line", { x1: cx, y1: cy, x2: end.x, y2: end.y, stroke: "var(--grid)" }));
+                const label = svgNode("text", {
+                    x: labelPoint.x,
+                    y: labelPoint.y,
+                    "text-anchor": Math.abs(labelPoint.x - cx) < 10 ? "middle" : (labelPoint.x < cx ? "end" : "start"),
+                    "dominant-baseline": "middle",
+                    "font-size": 15,
+                    "font-weight": 600,
+                    fill: "currentColor",
+                });
+                label.textContent = category;
+                chart.appendChild(label);
+            });
+
+            visible.forEach((series) => {
+                const points = series.values.map((v, i) => point(cx, cy, (v / maxValue) * outer, i, n));
+                chart.appendChild(svgNode("polygon", {
+                    points: points.map((p) => `${p.x},${p.y}`).join(" "),
+                    fill: series.color,
+                    "fill-opacity": 0.18,
+                    stroke: series.color,
+                    "stroke-width": 2.5,
+                    "stroke-linejoin": "round",
+                }));
+                points.forEach((p, i) => {
+                    const dot = svgNode("circle", { cx: p.x, cy: p.y, r: 4.5, fill: series.color, stroke: "var(--panel)", "stroke-width": 1.5 });
+                    const tip = svgNode("title");
+                    const count = series.counts ? ` (${series.counts[i]} ${data.count_label || ""})` : "";
+                    tip.textContent = `${series.label}\n${categories[i]}: ${formatValue(series.values[i], format)}${count}`;
+                    dot.appendChild(tip);
+                    chart.appendChild(dot);
+                });
+            });
+        }
+
+        function drawLegend(data) {
+            const legend = $("legend");
+            legend.replaceChildren();
+            $("legend-title").textContent = data.series_label || "Series";
+            data.series.forEach((series) => {
+                const item = document.createElement("button");
+                item.type = "button";
+                item.className = "legend-item";
+                item.setAttribute("aria-pressed", String(!hiddenSeries.has(series.label)));
+                const swatch = document.createElement("span");
+                swatch.className = "swatch";
+                swatch.style.background = series.color;
+                const text = document.createElement("div");
+                const label = document.createElement("div");
+                label.className = "legend-label";
+                label.textContent = series.label;
+                text.appendChild(label);
+                if (series.total !== undefined) {
+                    const meta = document.createElement("div");
+                    meta.className = "legend-meta";
+                    meta.textContent = `${series.total} ${data.count_label || ""}`;
+                    text.appendChild(meta);
+                }
+                const top = data.categories
+                    .map((category, i) => ({ category, value: series.values[i] }))
+                    .filter((entry) => entry.value > 0)
+                    .sort((a, b) => b.value - a.value)
+                    .slice(0, 3)
+                    .map((entry) => `${entry.category} ${formatValue(entry.value, data.value_format)}`)
+                    .join(" · ");
+                if (top) {
+                    const meta = document.createElement("div");
+                    meta.className = "legend-meta";
+                    meta.textContent = top;
+                    text.appendChild(meta);
+                }
+                item.append(swatch, text);
+                item.addEventListener("click", () => {
+                    if (hiddenSeries.has(series.label)) hiddenSeries.delete(series.label);
+                    else hiddenSeries.add(series.label);
+                    render(current);
+                });
+                legend.appendChild(item);
+            });
+        }
+
+        function render(data) {
+            current = data;
+            $("title").textContent = data.title || "";
+            $("settings").textContent = (data.settings || []).join(" · ");
+            const notes = $("notes");
+            notes.replaceChildren(...(data.notes || []).map((note) => {
+                const li = document.createElement("li");
+                li.textContent = note;
+                return li;
+            }));
+            notes.hidden = !(data.notes || []).length;
+            drawChart(data);
+            drawLegend(data);
+            $("status").hidden = true;
+            $("content").hidden = false;
+        }
+
+        const app = new App({ name: "CRIM Radar Chart", version: "1.0.0" });
+        app.ontoolinput = () => setStatus("Preparing chart…");
+        app.ontoolresult = (result) => {
+            const data = result.structuredContent;
+            if (data && Array.isArray(data.series) && Array.isArray(data.categories)) {
+                hiddenSeries.clear();
+                render(data);
+            } else {
+                setStatus("This result has no chart data.", true);
+            }
+        };
+        app.onerror = (error) => setStatus(`Error: ${error.message || error}`, true);
+        await app.connect();
+        setStatus("Connected. Waiting for chart data…");
+    </script>
+</body>
+</html>

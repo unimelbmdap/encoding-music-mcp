@@ -22,10 +22,79 @@ _weighted_note_distribution_html_path = (
     _templates_dir / "weighted_note_distribution_app.html"
 )
 _melodic_ngram_heatmap_html_path = _templates_dir / "melodic_ngram_heatmap_app.html"
-_sonority_ngram_progress_html_path = (
-    _templates_dir / "sonority_ngram_progress_app.html"
-)
+_sonority_ngram_progress_html_path = _templates_dir / "sonority_ngram_progress_app.html"
 _play_excerpt_html_path = _templates_dir / "play_excerpt_app.html"
+_chart_templates_dir = _templates_dir / "charts"
+
+
+# Generic chart viewers shared by the CRIM chart tools (see
+# docs/development/crim-chart-tools-plan.md).
+@mcp.resource(
+    "ui://charts/radar.html",
+    name="Radar Chart Viewer",
+    description="Radar chart of ordered categories, one polygon per group",
+    app=AppConfig(
+        csp=ResourceCSP(
+            resource_domains=[
+                "https://unpkg.com",
+            ],
+        ),
+    ),
+)
+def radar_chart_viewer() -> str:
+    """Return the HTML template for the generic radar chart app."""
+    return (_chart_templates_dir / "radar.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
+    "ui://charts/bar.html",
+    name="Bar Chart Viewer",
+    description="Grouped bar chart of ordered categories, one colour per group",
+    app=AppConfig(
+        csp=ResourceCSP(
+            resource_domains=[
+                "https://unpkg.com",
+            ],
+        ),
+    ),
+)
+def bar_chart_viewer() -> str:
+    """Return the HTML template for the generic bar chart app."""
+    return (_chart_templates_dir / "bar.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
+    "ui://charts/progress.html",
+    name="Progress Chart Viewer",
+    description="Dots on a 0-1 progress axis against ordered categories, one panel per piece",
+    app=AppConfig(
+        csp=ResourceCSP(
+            resource_domains=[
+                "https://unpkg.com",
+            ],
+        ),
+    ),
+)
+def progress_chart_viewer() -> str:
+    """Return the HTML template for the generic progress chart app."""
+    return (_chart_templates_dir / "progress.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
+    "ui://charts/range.html",
+    name="Range Chart Viewer",
+    description="Horizontal pitch-range bars per piece and voice, with reference lines",
+    app=AppConfig(
+        csp=ResourceCSP(
+            resource_domains=[
+                "https://unpkg.com",
+            ],
+        ),
+    ),
+)
+def range_chart_viewer() -> str:
+    """Return the HTML template for the generic range chart app."""
+    return (_chart_templates_dir / "range.html").read_text(encoding="utf-8")
 
 
 @mcp.resource(

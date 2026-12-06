@@ -6,8 +6,7 @@ Resolve analysis locations or spans to MEI note IDs for notation highlighting.
 
 This tool separates score-highlighting ID lookup from melodic n-gram extraction.
 Use it whenever another tool returns a location you want to highlight, including
-melodic n-grams, harmonic interval rows, cadence rows, and visualisation
-occurrences.
+melodic n-grams, cadence rows, and visualisation occurrences.
 
 ## Parameters
 
@@ -23,8 +22,7 @@ Each span may include:
 | `start_measure` | `float` | Measure number from CRIM output |
 | `start_beat` | `float` | Beat within the measure |
 | `start_q` / `start_offset` | `float` | Quarter-note offset from the start of the piece |
-| `staff` / `part` / `column` | `str` | Optional CRIM part label, such as `"1"` |
-| `voice_pair` | `str` | Optional pair such as `"1,2"` from harmonic output |
+| `staff` / `part` / `column` | `str` or `list[str]` | Optional CRIM part label, such as `"1"`; omit to match all parts |
 | `duration` | `float` | Optional duration from the start location |
 | `end_q` / `end_offset` | `float` | Optional exclusive end offset |
 | `note_count` | `int` | Optional number of consecutive note events to collect |
@@ -57,8 +55,8 @@ Note events are timed via CRIM Intervals' own music21 machinery
 `(measure, beat, offset)` coordinate system every other interval tool
 produces. Each span is matched against this table rather than against an
 independently-computed timeline, so results always line up with the
-locations returned by `get_melodic_ngrams`, `get_harmonic_intervals`,
-`get_cadences`, and the visualisation tools.
+locations returned by `get_melodic_ngrams`, `get_cadences`, and the
+visualisation tools.
 
 For each matched music21 note or chord, `note_ids` are read from `.id`,
 which music21's MEI importer sets to the real `xml:id` when one is present.
@@ -74,12 +72,12 @@ for details.
 
 ## Examples
 
-Resolve a cadence or harmonic interval row:
+Resolve a cadence row (all parts sounding at that location):
 
 ```python
 resolve_note_ids_for_highlight(
     "Morley_1595_01_Go_ye_my_canzonettes.mei",
-    [{"start_measure": 12.0, "start_beat": 1.0, "voice_pair": "1,2"}],
+    [{"start_measure": 12.0, "start_beat": 1.0}],
 )
 ```
 
@@ -114,4 +112,3 @@ resolve_note_ids_for_highlight(
 - [show_notation_highlight](../notation.md) - Display the returned `note_ids`
 - [get_melodic_ngram_matches](ngram-matches.md) - Pattern-specific melodic n-gram spans
 - [get_cadences](cadences.md) - Cadence rows with measure and beat
-- [get_harmonic_intervals](harmonic.md) - Harmonic interval rows with measure and beat

@@ -65,7 +65,16 @@ nav:
           - Weighted Note Distribution: tools/visualisation/weighted-note-distribution.md
           - Melodic N-gram Heatmap: tools/visualisation/melodic-ngram-heatmap.md
           - Sonority N-gram Progress: tools/visualisation/sonority-ngram-progress.md
+          - Cadence Radar: tools/visualisation/cadence-radar.md
+          - Cadence Bar Chart: tools/visualisation/cadence-bar-chart.md
+          - Cadence Progress: tools/visualisation/cadence-progress.md
+          - Voice Range Chart: tools/visualisation/voice-range-chart.md
+          - Interval Distribution: tools/visualisation/interval-distribution.md
+          - Note Distribution: tools/visualisation/note-distribution.md
+          - Melodic Species: tools/visualisation/melodic-species.md
+          - Species and Cadences: tools/visualisation/species-cadences.md
       - Play Excerpt: tools/play-excerpt.md
+      - Conversation Report: tools/conversation-report.md
       - Intervals:
           - Overview: tools/intervals/index.md
           - Notes: tools/intervals/notes.md
@@ -86,6 +95,9 @@ nav:
       - Contributing: development/contributing.md
       - Testing: development/testing.md
       - Project Structure: development/structure.md
+      - Report Replay Plan: development/report-replay-plan.md
+      - Future Ideas: development/future-ideas.md
+      - CRIM Chart Tools Plan: development/crim-chart-tools-plan.md
   - API Reference: api-reference.md
 
 plugins:

@@ -22,11 +22,20 @@ Complete reference for all encoding-music-mcp tools.
 | `show_notation` | `filename: str \| None = None, start_measure: int = None, end_measure: int = None, page: int = 1` | SVG notation | [Docs](tools/notation.md) |
 | `show_notation_highlight` | `filename: str, highlight_note_ids: list[str], start_measure: int = None, end_measure: int = None, page: int = 1` | Highlighted SVG notation | [Docs](tools/notation.md#show_notation_highlight) |
 | `plot_voice_ranges` | `filename: str` | Voice range plot payload | [Docs](tools/visualisation/voice-ranges.md) |
-| `plot_weighted_note_distribution` | `filename: str | None = None, filenames: list[str] | None = None, pitch_class_order: str = "fifths", group_by_staff: bool = False, limit_to_active: bool = True` | Radar plot payload | [Docs](tools/visualisation/weighted-note-distribution.md) |
+| `plot_weighted_note_distribution` | `filename: str | None = None, filenames: list[str] | None = None, pitch_class_order: str | list[str] = "fifths", group_by: str = "title", group_by_staff: bool = False, include_rests: bool = False, limit_to_active: bool = True` | Radar plot payload | [Docs](tools/visualisation/weighted-note-distribution.md) |
 | `plot_melodic_ngram_heatmap` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, kind: str = "d", entries: bool = False, top_n: int = 2, combine_unisons: bool \| None = None, compound: bool = False` | Melodic n-gram heatmap payload | [Docs](tools/visualisation/melodic-ngram-heatmap.md) |
 | `plot_sonority_ngram_progress` | `filename: str | None = None, filenames: list[str] | None = None, n: int = 4, compound: bool = True, sort: bool = False, minimum_beat_strength: float = 0.0` | Sonority n-gram progress payload | [Docs](tools/visualisation/sonority-ngram-progress.md) |
+| `plot_cadence_radar` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "diatonic", group_by: str = "title", limit_to_active: bool = True` | Radar chart payload | [Docs](tools/visualisation/cadence-radar.md) |
+| `plot_cadence_bar_chart` | `filename: str | None = None, filenames: list[str] | None = None, by: str = "type", percent: bool = True, group_by: str = "title", tone_ordering: str | list[str] = "diatonic"` | Bar chart payload | [Docs](tools/visualisation/cadence-bar-chart.md) |
+| `plot_cadence_progress` | `filename: str | None = None, filenames: list[str] | None = None, tone_ordering: str | list[str] = "flats_to_sharps"` | Progress chart payload | [Docs](tools/visualisation/cadence-progress.md) |
+| `plot_voice_range_chart` | `filename: str | None = None, filenames: list[str] | None = None, top_n: int | None = 7, final: str | None = None, voices: list[str] | None = None, piece_order: str | list[str] = "mass", sort_voice: str = "2"` | Range chart payload | [Docs](tools/visualisation/voice-range-chart.md) |
+| `plot_interval_distribution` | `filename: str | None = None, filenames: list[str] | None = None, interval_type: str = "melodic", kind: str = "q", compound: bool = True, directed: bool = True, include_rests: bool = False, group_by: str = "voice", layout: str = "stacked", percent: bool = False, interval_order: list[str] | None = None` | Bar chart payload | [Docs](tools/visualisation/interval-distribution.md) |
+| `plot_note_distribution` | `filename: str | None = None, filenames: list[str] | None = None, include_rests: bool = False, weight_by_duration: bool = False, combine_unisons: bool = False, group_by: str = "voice", layout: str = "stacked", percent: bool = False, pitch_order: str | list[str] = "pitch"` | Bar chart payload | [Docs](tools/visualisation/note-distribution.md) |
+| `plot_melodic_species` | `filename: str | None = None, filenames: list[str] | None = None, limit_to_entries: bool = True, show_voice_detail: bool = True, progress_bins: int = 5, octave_order: list[str] | None = None` | Progress chart payload | [Docs](tools/visualisation/melodic-species.md) |
+| `plot_species_cadences` | `filename: str | None = None, filenames: list[str] | None = None, title: str | None = None, limit_to_entries: bool = True` | Progress chart payload | [Docs](tools/visualisation/species-cadences.md) |
 | `play_excerpt` | `filename: str | None = None, start_q: float = 0.0, end_q: float = None, bpm: int = 60` | Audio player payload | [Docs](tools/play-excerpt.md) |
 | `load_audio_resource` | `resource_uri: str` | Base64 audio payload | [Docs](tools/play-excerpt.md#load_audio_resource) |
+| `get_conversation_report` | `session_id: str` | Attached JSONL conversation report | [Docs](tools/conversation-report.md) |
 
 ## Discovery Tools
 
@@ -236,7 +245,7 @@ Resolve analysis locations or spans to MEI note IDs for notation highlighting.
 - `filename` (str): MEI filename
 - `spans` (list[dict]): Locations from analysis output. Each span may provide
   `start_measure`/`start_beat`, `start_q`, or `start_offset`; optional
-  `staff`, `part`, `column`, or `voice_pair`; optional `duration`, `end_q`,
+  `staff`, `part`, or `column`; optional `duration`, `end_q`,
   `end_offset`, or `note_count`.
 
 **Returns**:
@@ -427,15 +436,17 @@ Plot the lowest and highest pitch reached by each staff in a single score.
 
 [Full Documentation ->](tools/visualisation/voice-ranges.md)
 
-### plot_weighted_note_distribution(filename=None, filenames=None, pitch_class_order="fifths", group_by_staff=False, limit_to_active=True)
+### plot_weighted_note_distribution(filename=None, filenames=None, pitch_class_order="fifths", group_by="title", group_by_staff=False, include_rests=False, limit_to_active=True)
 
-Plot a duration-weighted pitch-class radar chart for one or more scores.
+Plot a duration-weighted pitch-class radar chart for one or more scores. Weights come from CRIM Intervals' `ImportedPiece.note_weights`; orders come from `crim_intervals.sorting_lists.note_pitch_class_orders`.
 
 **Parameters**:
 - `filename` (str | None): One MEI filename
 - `filenames` (list[str] | None): Multiple MEI filenames to overlay on one figure
-- `pitch_class_order` (str, optional): `"fifths"` or `"chromatic"` (default: `"fifths"`)
-- `group_by_staff` (bool, optional): Plot one polygon per staff (default: `False`)
+- `pitch_class_order` (str | list[str], optional): `"fifths"`, `"chromatic"`, `"diatonic"`, or a custom list in music21 spelling (default: `"fifths"`)
+- `group_by` (str, optional): `"title"`, `"composer"`, `"final"` or `"staff"` (default: `"title"`)
+- `group_by_staff` (bool, optional): Older shortcut for `group_by="staff"` (default: `False`)
+- `include_rests` (bool, optional): Add a `"Rest"` spoke and scale over total time (default: `False`)
 - `limit_to_active` (bool, optional): Hide pitch classes with zero weight (default: `True`)
 
 **Returns**:
@@ -448,7 +459,9 @@ Plot a duration-weighted pitch-class radar chart for one or more scores.
     "title": str,
     "composer": str | None,
     "pitch_class_order": str,
+    "group_by": str,
     "group_by_staff": bool,
+    "include_rests": bool,
     "limit_to_active": bool,
     "categories": list[str],
     "radial_max": float,
@@ -457,9 +470,10 @@ Plot a duration-weighted pitch-class radar chart for one or more scores.
             "label": str,
             "color": str,
             "values": list[float],
-            "raw_weights_ppq": list[float],
-            "total_weight_ppq": float,
+            "raw_weights_quarter_length": list[float],
+            "total_weight_quarter_length": float,
             "note_count": int,
+            "filenames": list[str],
         }
     ],
 }
@@ -540,6 +554,298 @@ user zooms in.
 
 [Full Documentation ->](tools/visualisation/sonority-ngram-progress.md)
 
+### plot_cadence_radar(filename=None, filenames=None, tone_ordering="diatonic", group_by="title", limit_to_active=True)
+
+Plot the share of cadences on each tone as a radar chart, for one or more scores. Built on CRIM's `ImportedPiece.cadences()` and modelled on `visualizations.cadence_radar`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames to compare
+- `tone_ordering` (str | list[str], optional): `"diatonic"`, `"fifths"`, `"thirds"`, `"chromatic"` (from `sorting_lists.cadence_tone_orders`) or a custom list (default: `"diatonic"`)
+- `group_by` (str, optional): `"title"`, `"composer"` or `"final"` (default: `"title"`)
+- `limit_to_active` (bool, optional): Show only tones with cadences (default: `True`)
+
+**Returns**:
+```python
+{
+    "chart": "radar",
+    "title": str,
+    "settings": list[str],
+    "notes": list[str],
+    "filename": str,
+    "filenames": list[str],
+    "score_count": int,
+    "scores": list[dict[str, Any]],
+    "tone_ordering": str,
+    "group_by": str,
+    "limit_to_active": bool,
+    "categories": list[str],
+    "radial_max": float,
+    "value_format": "percent",
+    "count_label": "cadences",
+    "series_label": str,
+    "series": [
+        {
+            "label": str,
+            "color": str,
+            "values": list[float],
+            "counts": list[int],
+            "total": int,
+            "filenames": list[str],
+        }
+    ],
+}
+```
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/cadence-radar.md)
+
+### plot_cadence_bar_chart(filename=None, filenames=None, by="type", percent=True, group_by="title", tone_ordering="diatonic")
+
+Plot a grouped bar chart of cadence types or cadence tones, for one or more scores. Built on CRIM's `ImportedPiece.cadences()` and modelled on `visualizations.cadence_bar_chart`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames to compare
+- `by` (str, optional): `"type"` (in `sorting_lists.cadence_type_order`) or `"tone"` (default: `"type"`)
+- `percent` (bool, optional): Percent of each group's cadences, or counts when `False` (default: `True`)
+- `group_by` (str, optional): `"title"`, `"composer"` or `"final"` (default: `"title"`)
+- `tone_ordering` (str | list[str], optional): For `by="tone"`: `"diatonic"`, `"fifths"`, `"thirds"`, `"chromatic"` (from `sorting_lists.cadence_tone_orders`) or a custom list (default: `"diatonic"`)
+
+**Returns**:
+```python
+{
+    "chart": "bar",
+    "title": str,
+    "settings": list[str],
+    "notes": list[str],
+    "filename": str,
+    "filenames": list[str],
+    "score_count": int,
+    "scores": list[dict[str, Any]],
+    "by": "type" | "tone",
+    "percent": bool,
+    "group_by": str,
+    "tone_ordering": str,
+    "layout": "grouped",
+    "categories": list[str],
+    "x_label": str,
+    "y_label": str,
+    "value_format": "percent" | "count",
+    "value_max": float,
+    "count_label": "cadences",
+    "series_label": str,
+    "color_by": "series" | "category",
+    "category_colors": dict[str, str],
+    "series": [
+        {
+            "label": str,
+            "color": str,
+            "values": list[float],
+            "counts": list[int],
+            "total": int,
+            "filenames": list[str],
+        }
+    ],
+}
+```
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/cadence-bar-chart.md)
+
+### plot_cadence_progress(filename=None, filenames=None, tone_ordering="flats_to_sharps")
+
+Plot where each cadence falls in one or more scores: progress on the x axis, tone on the y axis, coloured by cadence type, one row per piece. Built on CRIM's `ImportedPiece.cadences()` and modelled on `visualizations.cadence_progress`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames, one row per piece
+- `tone_ordering` (str | list[str], optional): `"flats_to_sharps"` (`sorting_lists.cadence_progress_tone_order`), `"diatonic"`, `"fifths"`, `"thirds"`, `"chromatic"` (from `sorting_lists.cadence_tone_orders`) or a custom list, bottom to top (default: `"flats_to_sharps"`)
+
+**Returns**:
+```python
+{
+    "chart": "progress",
+    "title": str,
+    "settings": list[str],
+    "notes": list[str],
+    "filename": str,
+    "filenames": list[str],
+    "score_count": int,
+    "scores": list[dict[str, Any]],
+    "tone_ordering": str,
+    "x_label": str,
+    "y_label": str,
+    "categories": list[str],
+    "group_label": "Cadence Type",
+    "groups": [{"label": str, "color": str, "count": int}],
+    "marker_size": "large" | "medium",
+    "panels": [
+        {
+            "id": str,
+            "label": str | None,
+            "filename": str,
+            "points": [
+                {
+                    "x": float,
+                    "y": str,
+                    "group": str,
+                    "measure": float | None,
+                    "beat": float | None,
+                    "tooltip": str,
+                }
+            ],
+        }
+    ],
+}
+```
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/cadence-progress.md)
+
+### plot_voice_range_chart(filename=None, filenames=None, top_n=7, final=None, voices=None, piece_order="mass", sort_voice="2")
+
+Plot weighted (modal) voice ranges as horizontal bars, one row per piece and voice, with reference lines for a shared final. Built on CRIM's `ImportedPiece.voice_ranges()` and modelled on `visualizations.voice_range_chart`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames to compare
+- `top_n` (int | None, optional): How many of each voice's most prominent pitches (by duration) set its range; `None` gives the full range (default: `7`)
+- `final` (str | None, optional): Show only pieces with this final, e.g. `"G"` or `"Bb"`
+- `voices` (list[str] | None, optional): Show only these voice numbers
+- `piece_order` (str | list[str], optional): `"mass"`, `"range"`, `"alpha"`, `"given"`, or a list of titles or filenames (default: `"mass"`)
+- `sort_voice` (str, optional): Voice whose lowest note orders pieces for `"mass"` and `"range"` (default: `"2"`)
+
+**Returns**:
+```python
+{
+    "chart": "range",
+    "title": str,
+    "settings": list[str],
+    "notes": list[str],
+    "filename": str,
+    "filenames": list[str],
+    "score_count": int,
+    "top_n": int | None,
+    "final": str | None,
+    "piece_order": str,
+    "sort_voice": str,
+    "x_label": str,
+    "x_min": float,
+    "x_max": float,
+    "ticks": [{"ps": float, "label": str}],
+    "reference_final": str | None,
+    "reference_lines": [{"ps": float, "label": str}],
+    "voices": [{"voice": str, "label": str, "color": str}],
+    "pieces": [
+        {
+            "title": str,
+            "composer": str | None,
+            "filename": str,
+            "final": str | None,
+            "rows": [
+                {
+                    "voice": str,
+                    "low": str,
+                    "high": str,
+                    "low_ps": float,
+                    "high_ps": float,
+                    "range": str,
+                    "color": str,
+                }
+            ],
+        }
+    ],
+}
+```
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/voice-range-chart.md)
+
+### plot_interval_distribution(filename=None, filenames=None, interval_type="melodic", kind="q", compound=True, directed=True, include_rests=False, group_by="voice", layout="stacked", percent=False, interval_order=None)
+
+Plot a bar chart of melodic or harmonic intervals, following CRIM tutorials 06 and 07. Built on CRIM's `ImportedPiece.melodic()` / `harmonic()`, with intervals ordered by `sorting_lists.sort_interval_values`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames, combined into one chart
+- `interval_type` (str, optional): `"melodic"` or `"harmonic"` (default: `"melodic"`)
+- `kind` (str, optional): `"q"`, `"d"`, `"c"` or `"z"` (default: `"q"`)
+- `compound` (bool, optional): Keep compound intervals (default: `True`)
+- `directed` (bool, optional): Keep direction (default: `True`)
+- `include_rests` (bool, optional): Count rests (default: `False`)
+- `group_by` (str, optional): `"voice"`, `"title"`, `"composer"` or `"none"` (default: `"voice"`)
+- `layout` (str, optional): `"stacked"`, `"grouped"` or `"facet"` (default: `"stacked"`)
+- `percent` (bool, optional): Percentages instead of counts (default: `False`)
+- `interval_order` (list[str] | None, optional): Show only these intervals, in this order
+
+**Returns**: the bar viewer payload (as for `plot_cadence_bar_chart`, without `by` and `tone_ordering`), plus `interval_type`, `kind`, `compound`, `directed` and `include_rests`.
+
+!!! note
+    Requires the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/interval-distribution.md)
+
+### plot_note_distribution(filename=None, filenames=None, include_rests=False, weight_by_duration=False, combine_unisons=False, group_by="voice", layout="stacked", percent=False, pitch_order="pitch")
+
+Plot a bar chart of notes (pitch with octave), following the CRIM visualization guide. Built on CRIM's `ImportedPiece.notes()`, with pitches ordered by `sorting_lists.sort_pitch_values`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames, combined into one chart
+- `include_rests` (bool, optional): Count rests (default: `False`)
+- `weight_by_duration` (bool, optional): Sum durations in quarter notes instead of counting (default: `False`)
+- `combine_unisons` (bool, optional): Treat repeated pitches as one note (default: `False`)
+- `group_by` (str, optional): `"voice"`, `"title"`, `"composer"` or `"none"` (default: `"voice"`)
+- `layout` (str, optional): `"stacked"`, `"grouped"` or `"facet"` (default: `"stacked"`)
+- `percent` (bool, optional): Percentages instead of counts (default: `False`)
+- `pitch_order` (str | list[str], optional): `"pitch"`, `"recta"` or a list of pitches (default: `"pitch"`)
+
+**Returns**: the bar viewer payload (as for `plot_cadence_bar_chart`, without `by` and `tone_ordering`), plus `include_rests`, `weight_by_duration`, `combine_unisons` and `pitch_order`.
+
+[Full Documentation ->](tools/visualisation/note-distribution.md)
+
+### plot_melodic_species(filename=None, filenames=None, limit_to_entries=True, show_voice_detail=True, progress_bins=5, octave_order=None)
+
+Plot the octave species articulated by melodic leaps across each piece. Built on CRIM's `ImportedPiece.melodic_species()` and modelled on `visualizations.plot_species`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames, one row per piece
+- `limit_to_entries` (bool, optional): Only leaps that begin a phrase (default: `True`)
+- `show_voice_detail` (bool, optional): One dot per leap by voice; `False` groups leaps into sections (default: `True`)
+- `progress_bins` (int, optional): Number of sections (default: `5`)
+- `octave_order` (list[str] | None, optional): Custom bottom-to-top order of octave species
+
+**Returns**: the progress viewer payload (`chart`, `title`, `settings`, `notes`, `filename`, `filenames`, `score_count`, `limit_to_entries`, `show_voice_detail`, `progress_bins`, `x_label`, `x_ticks`, `y_label`, `categories`, `group_label`, `groups`, `marker_size`, `panels`).
+
+[Full Documentation ->](tools/visualisation/melodic-species.md)
+
+### plot_species_cadences(filename=None, filenames=None, title=None, limit_to_entries=True)
+
+Plot melodic species (above) and cadences (below) on one progress axis, two panels per piece. Built on CRIM's `melodic_species()` and `cadences()`, modelled on `visualizations.plot_species_cadences`.
+
+**Parameters**:
+- `filename` (str | None): One MEI filename
+- `filenames` (list[str] | None): Several MEI filenames
+- `title` (str | None, optional): Show only this piece (title or filename)
+- `limit_to_entries` (bool, optional): Only leaps that begin a phrase (default: `True`)
+
+**Returns**: the progress viewer payload (as for `plot_melodic_species`, without `show_voice_detail`, `progress_bins` and `x_ticks`), with each panel carrying its own `categories` and `y_label`.
+
+!!! note
+    These tools require the [MCP Apps extension](https://modelcontextprotocol.io/docs/extensions/apps) for inline display.
+
+[Full Documentation ->](tools/visualisation/species-cadences.md)
+
 ## Playback Tools
 
 ### play_excerpt(filename=None, start_q=0.0, end_q=None, bpm=60)
@@ -586,6 +892,25 @@ Load the base64-encoded MP3 bytes for an `audio://` resource prepared by
 ```
 
 [Full Documentation ->](tools/play-excerpt.md#load_audio_resource)
+
+## Conversation Report Tools
+
+### get_conversation_report(session_id)
+
+Export the successful tool calls recorded for an analysis session as a JSONL
+conversation report.
+
+**Parameters**:
+
+- `session_id` (`str`): ID of the session whose report should be exported
+
+**Returns**:
+
+A `ToolResult` containing a short status message, an embedded
+`conversation-report.jsonl` resource, and structured filename, MIME-type, and
+browser upload URL metadata.
+
+[Full Documentation ->](tools/conversation-report.md)
 
 ## Common Patterns
 

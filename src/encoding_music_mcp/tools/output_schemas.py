@@ -85,7 +85,9 @@ WEIGHTED_NOTE_DISTRIBUTION_OUTPUT_SCHEMA: dict[str, Any] = {
         "title": {"type": "string"},
         "composer": _NULLABLE_STRING,
         "pitch_class_order": {"type": "string"},
+        "group_by": {"type": "string"},
         "group_by_staff": {"type": "boolean"},
+        "include_rests": {"type": "boolean"},
         "limit_to_active": {"type": "boolean"},
         "categories": _STRING_ARRAY,
         "radial_max": {"type": "number"},
@@ -99,12 +101,223 @@ WEIGHTED_NOTE_DISTRIBUTION_OUTPUT_SCHEMA: dict[str, Any] = {
         "title",
         "composer",
         "pitch_class_order",
+        "group_by",
         "group_by_staff",
+        "include_rests",
         "limit_to_active",
         "categories",
         "radial_max",
         "traces",
     ],
+}
+
+CADENCE_RADAR_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "chart": {"type": "string"},
+        "title": {"type": "string"},
+        "settings": _STRING_ARRAY,
+        "notes": _STRING_ARRAY,
+        "filename": {"type": "string"},
+        "filenames": _STRING_ARRAY,
+        "score_count": {"type": "integer"},
+        "scores": _OBJECT_ARRAY,
+        "tone_ordering": {"type": "string"},
+        "group_by": {"type": "string"},
+        "limit_to_active": {"type": "boolean"},
+        "categories": _STRING_ARRAY,
+        "radial_max": {"type": "number"},
+        "value_format": {"type": "string"},
+        "count_label": {"type": "string"},
+        "series_label": {"type": "string"},
+        "series": _OBJECT_ARRAY,
+    },
+    "required": [
+        "chart",
+        "title",
+        "settings",
+        "notes",
+        "filename",
+        "filenames",
+        "score_count",
+        "scores",
+        "tone_ordering",
+        "group_by",
+        "limit_to_active",
+        "categories",
+        "radial_max",
+        "value_format",
+        "count_label",
+        "series_label",
+        "series",
+    ],
+}
+
+_CADENCE_BAR_PROPERTIES: dict[str, Any] = {
+    "chart": {"type": "string"},
+    "title": {"type": "string"},
+    "settings": _STRING_ARRAY,
+    "notes": _STRING_ARRAY,
+    "filename": {"type": "string"},
+    "filenames": _STRING_ARRAY,
+    "score_count": {"type": "integer"},
+    "scores": _OBJECT_ARRAY,
+    "by": {"type": "string"},
+    "percent": {"type": "boolean"},
+    "group_by": {"type": "string"},
+    "tone_ordering": {"type": "string"},
+    "layout": {"type": "string"},
+    "categories": _STRING_ARRAY,
+    "x_label": {"type": "string"},
+    "y_label": {"type": "string"},
+    "value_format": {"type": "string"},
+    "value_max": {"type": "number"},
+    "count_label": {"type": "string"},
+    "series_label": {"type": "string"},
+    "color_by": {"type": "string"},
+    "category_colors": {
+        "type": "object",
+        "additionalProperties": {"type": "string"},
+    },
+    "series": _OBJECT_ARRAY,
+}
+
+CADENCE_BAR_CHART_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _CADENCE_BAR_PROPERTIES,
+    "required": list(_CADENCE_BAR_PROPERTIES),
+}
+
+_CADENCE_PROGRESS_PROPERTIES: dict[str, Any] = {
+    "chart": {"type": "string"},
+    "title": {"type": "string"},
+    "settings": _STRING_ARRAY,
+    "notes": _STRING_ARRAY,
+    "filename": {"type": "string"},
+    "filenames": _STRING_ARRAY,
+    "score_count": {"type": "integer"},
+    "scores": _OBJECT_ARRAY,
+    "tone_ordering": {"type": "string"},
+    "x_label": {"type": "string"},
+    "y_label": {"type": "string"},
+    "categories": _STRING_ARRAY,
+    "group_label": {"type": "string"},
+    "groups": _OBJECT_ARRAY,
+    "marker_size": {"type": "string"},
+    "panels": _OBJECT_ARRAY,
+}
+
+CADENCE_PROGRESS_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _CADENCE_PROGRESS_PROPERTIES,
+    "required": list(_CADENCE_PROGRESS_PROPERTIES),
+}
+
+_VOICE_RANGE_CHART_PROPERTIES: dict[str, Any] = {
+    "chart": {"type": "string"},
+    "title": {"type": "string"},
+    "settings": _STRING_ARRAY,
+    "notes": _STRING_ARRAY,
+    "filename": {"type": "string"},
+    "filenames": _STRING_ARRAY,
+    "score_count": {"type": "integer"},
+    "top_n": {"type": ["integer", "null"]},
+    "final": {"type": ["string", "null"]},
+    "piece_order": {"type": "string"},
+    "sort_voice": {"type": "string"},
+    "x_label": {"type": "string"},
+    "x_min": {"type": "number"},
+    "x_max": {"type": "number"},
+    "ticks": _OBJECT_ARRAY,
+    "reference_final": {"type": ["string", "null"]},
+    "reference_lines": _OBJECT_ARRAY,
+    "voices": _OBJECT_ARRAY,
+    "pieces": _OBJECT_ARRAY,
+}
+
+VOICE_RANGE_CHART_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _VOICE_RANGE_CHART_PROPERTIES,
+    "required": list(_VOICE_RANGE_CHART_PROPERTIES),
+}
+
+_INTERVAL_DISTRIBUTION_PROPERTIES: dict[str, Any] = {
+    key: value
+    for key, value in _CADENCE_BAR_PROPERTIES.items()
+    if key not in {"by", "tone_ordering"}
+} | {
+    "interval_type": {"type": "string"},
+    "kind": {"type": "string"},
+    "compound": {"type": "boolean"},
+    "directed": {"type": "boolean"},
+    "include_rests": {"type": "boolean"},
+}
+
+INTERVAL_DISTRIBUTION_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _INTERVAL_DISTRIBUTION_PROPERTIES,
+    "required": list(_INTERVAL_DISTRIBUTION_PROPERTIES),
+}
+
+_NOTE_DISTRIBUTION_PROPERTIES: dict[str, Any] = {
+    key: value
+    for key, value in _CADENCE_BAR_PROPERTIES.items()
+    if key not in {"by", "tone_ordering"}
+} | {
+    "include_rests": {"type": "boolean"},
+    "weight_by_duration": {"type": "boolean"},
+    "combine_unisons": {"type": "boolean"},
+    "pitch_order": {"type": "string"},
+}
+
+NOTE_DISTRIBUTION_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _NOTE_DISTRIBUTION_PROPERTIES,
+    "required": list(_NOTE_DISTRIBUTION_PROPERTIES),
+}
+
+_PROGRESS_COMMON_PROPERTIES: dict[str, Any] = {
+    "chart": {"type": "string"},
+    "title": {"type": "string"},
+    "settings": _STRING_ARRAY,
+    "notes": _STRING_ARRAY,
+    "filename": {"type": "string"},
+    "filenames": _STRING_ARRAY,
+    "score_count": {"type": "integer"},
+    "limit_to_entries": {"type": "boolean"},
+    "x_label": {"type": "string"},
+    "y_label": {"type": "string"},
+    "categories": _STRING_ARRAY,
+    "group_label": {"type": "string"},
+    "groups": _OBJECT_ARRAY,
+    "marker_size": {"type": "string"},
+    "panels": _OBJECT_ARRAY,
+}
+
+_MELODIC_SPECIES_PROPERTIES: dict[str, Any] = _PROGRESS_COMMON_PROPERTIES | {
+    "show_voice_detail": {"type": "boolean"},
+    "progress_bins": {"type": "integer"},
+    "x_ticks": {"type": ["array", "null"], "items": {"type": "object"}},
+}
+
+MELODIC_SPECIES_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _MELODIC_SPECIES_PROPERTIES,
+    "required": list(_MELODIC_SPECIES_PROPERTIES),
+}
+
+SPECIES_CADENCES_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": _PROGRESS_COMMON_PROPERTIES,
+    "required": list(_PROGRESS_COMMON_PROPERTIES),
 }
 
 MELODIC_NGRAM_HEATMAP_OUTPUT_SCHEMA: dict[str, Any] = {

@@ -52,6 +52,14 @@ encoding-music-mcp provides a suite of tools for analyzing MEI files. Tools work
 | [`plot_weighted_note_distribution`](visualisation/weighted-note-distribution.md) | Display a duration-weighted pitch-class radar chart for a single score | [Documentation](visualisation/weighted-note-distribution.md) |
 | [`plot_melodic_ngram_heatmap`](visualisation/melodic-ngram-heatmap.md) | Display top melodic n-gram spans across scores and staves | [Documentation](visualisation/melodic-ngram-heatmap.md) |
 | [`plot_sonority_ngram_progress`](visualisation/sonority-ngram-progress.md) | Display low-line sonority n-grams by normalized score progress | [Documentation](visualisation/sonority-ngram-progress.md) |
+| [`plot_cadence_radar`](visualisation/cadence-radar.md) | Display the share of cadences on each tone, for one or more scores | [Documentation](visualisation/cadence-radar.md) |
+| [`plot_cadence_bar_chart`](visualisation/cadence-bar-chart.md) | Display cadence types or tones as grouped bars, for one or more scores | [Documentation](visualisation/cadence-bar-chart.md) |
+| [`plot_cadence_progress`](visualisation/cadence-progress.md) | Display where each cadence falls in a piece, by tone and type | [Documentation](visualisation/cadence-progress.md) |
+| [`plot_voice_range_chart`](visualisation/voice-range-chart.md) | Display weighted (modal) voice ranges with reference lines for the final | [Documentation](visualisation/voice-range-chart.md) |
+| [`plot_interval_distribution`](visualisation/interval-distribution.md) | Display melodic or harmonic intervals as stacked, grouped or faceted bars | [Documentation](visualisation/interval-distribution.md) |
+| [`plot_note_distribution`](visualisation/note-distribution.md) | Display the notes in each voice, low to high, counted or weighted by duration | [Documentation](visualisation/note-distribution.md) |
+| [`plot_melodic_species`](visualisation/melodic-species.md) | Display the octave species articulated by melodic leaps through each piece | [Documentation](visualisation/melodic-species.md) |
+| [`plot_species_cadences`](visualisation/species-cadences.md) | Display melodic species above cadences on one progress axis | [Documentation](visualisation/species-cadences.md) |
 
 ### Playback Tools
 
@@ -59,6 +67,12 @@ encoding-music-mcp provides a suite of tools for analyzing MEI files. Tools work
 |------|---------|------------|
 | [`play_excerpt`](play-excerpt.md) | Render a score or excerpt to streamed audio playback | [Documentation](play-excerpt.md) |
 | [`load_audio_resource`](play-excerpt.md#load_audio_resource) | Load prepared audio bytes for the playback widget | [Documentation](play-excerpt.md#load_audio_resource) |
+
+### Conversation Report Tools
+
+| Tool | Purpose | Learn More |
+|------|---------|------------|
+| [`get_conversation_report`](conversation-report.md) | Export the successful tool calls recorded for a session as JSONL | [Documentation](conversation-report.md) |
 
 ## Tool Categories
 
@@ -102,12 +116,24 @@ Tools for viewing derived visual summaries:
 - **[plot_weighted_note_distribution](visualisation/weighted-note-distribution.md)**: Plot duration-weighted pitch classes as a radar chart
 - **[plot_melodic_ngram_heatmap](visualisation/melodic-ngram-heatmap.md)**: Plot top melodic n-gram spans as coloured rectangles across scores and staves
 - **[plot_sonority_ngram_progress](visualisation/sonority-ngram-progress.md)**: Plot low-line sonority n-grams by normalized score progress
+- **[plot_cadence_radar](visualisation/cadence-radar.md)**: Plot the share of cadences on each tone as a radar chart
+- **[plot_cadence_bar_chart](visualisation/cadence-bar-chart.md)**: Plot cadence types or tones as grouped bars
+- **[plot_cadence_progress](visualisation/cadence-progress.md)**: Plot each cadence's position in the piece, by tone and type
+- **[plot_voice_range_chart](visualisation/voice-range-chart.md)**: Plot weighted (modal) voice ranges across pieces
+- **[plot_interval_distribution](visualisation/interval-distribution.md)**: Plot melodic or harmonic interval counts by voice, piece or composer
+- **[plot_note_distribution](visualisation/note-distribution.md)**: Plot note counts (or durations) by voice, piece or composer
+- **[plot_melodic_species](visualisation/melodic-species.md)**: Plot the octave species articulated by melodic leaps
+- **[plot_species_cadences](visualisation/species-cadences.md)**: Plot melodic species and cadences together
 
 ### Playback
 
 Tools for listening to rendered score audio:
 
 - **[play_excerpt](play-excerpt.md)**: Render an MEI score or excerpt as audio in an inline player
+
+### Conversation Reports
+
+- **[get_conversation_report](conversation-report.md)**: Export a session's recorded tool calls as a JSONL report
 
 ## Tool Design Philosophy
 
