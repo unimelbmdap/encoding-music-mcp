@@ -50,7 +50,7 @@ def test_weights_match_crim_note_weights():
     structured = plot_weighted_note_distribution("Bach_BWV_0772.mei").structured_content
     piece = _load_crim_score(get_mei_filepath("Bach_BWV_0772.mei"))
     crim = piece.note_weights(include_rests=False)
-    expected = dict(zip(crim["pitch_class"], crim["scaled"], strict=True))
+    expected = dict(zip(crim["PitchClass"], crim["Scaled"], strict=True))
 
     plotted = _values_by_pitch_class(structured)
     assert set(plotted) == set(expected)

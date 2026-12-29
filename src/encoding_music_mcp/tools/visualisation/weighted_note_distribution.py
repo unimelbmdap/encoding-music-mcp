@@ -124,12 +124,12 @@ def _score_weight_groups(
         include_final=group_by == "final",
     )
     weights = dict(
-        zip(weights_df["pitch_class"], weights_df["count"].astype(float), strict=True)
+        zip(weights_df["PitchClass"], weights_df["Count"].astype(float), strict=True)
     )
     if group_by == "composer":
         label = composer or "Unknown composer"
     elif group_by == "final":
-        final = weights_df["final"].iloc[0] if len(weights_df) else None
+        final = weights_df["Final"].iloc[0] if len(weights_df) else None
         label = f"Final {final}" if final else "Final unknown"
     else:
         label = score_label
