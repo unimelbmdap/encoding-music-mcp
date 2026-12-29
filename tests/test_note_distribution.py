@@ -54,7 +54,7 @@ def test_duration_weights_match_crim_note_weights():
 
     piece = _load_crim_score(get_mei_filepath(FLORA))
     weights = piece.note_weights(include_rests=False)
-    expected = dict(zip(weights["pitch_class"], weights["count"], strict=True))
+    expected = dict(zip(weights["PitchClass"], weights["Count"], strict=True))
 
     payload = _payload(filename=FLORA, weight_by_duration=True)
     by_class: dict[str, float] = {}
