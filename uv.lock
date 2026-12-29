@@ -570,8 +570,8 @@ wheels = [
 
 [[package]]
 name = "crim-intervals"
-version = "2.0.90"
-source = { git = "https://github.com/HCDigitalScholarship/intervals.git#f4fe96559bb863c98114b159b3bdd0bec761f81a" }
+version = "2.0.100"
+source = { git = "https://github.com/HCDigitalScholarship/intervals.git#7e29aa7a490fc8e4482d0b775964450b40164e16" }
 dependencies = [
     { name = "altair" },
     { name = "certifi" },
